@@ -33,7 +33,10 @@
 			<button class="btn btn-primary" :disabled="goods.stock === 0" @click="addToCart(true)">立即购买</button>
 		</view>
 	</view>
-	<view v-else class="tip">加载中…</view>
+	<view v-else class="tip">
+		<text>{{ errorMsg || '加载中…' }}</text>
+		<button v-if="errorMsg" class="tip-btn" @click="reload">重新加载</button>
+	</view>
 </template>
 
 <script setup>
@@ -42,7 +45,9 @@ import { onLoad } from '@dcloudio/uni-app'
 import { get, post, patch, assetUrl } from '@/utils/request'
 
 const goods = ref({})
+const errorMsg = ref('')
 const quantity = 1
+let currentId = ''
 
 const gallery = computed(() => {
 	const urls = [goods.value.main_image, ...(goods.value.images || []).map((item) => item.image_url)]
@@ -62,11 +67,20 @@ function ensureLogin() {
 }
 
 async function load(id) {
+	errorMsg.value = ''
 	try {
 		goods.value = await get(`/products/${id}`, {}, { loading: false })
 	} catch (error) {
-		uni.showToast({ title: '商品不存在或已下架', icon: 'none' })
+		// 404 是后端明确返回的“商品不存在”（下架/待审商品被过滤也走这条）；
+		// 连不上后端、超时属于另一类，不能混成一句话
+		goods.value = {}
+		const code = error && error.code
+		errorMsg.value = code === 404 || code === 2001 ? '商品不存在或已下架' : '加载失败，请确认后端已启动后重试'
 	}
+}
+
+function reload() {
+	if (currentId) load(currentId)
 }
 
 async function addToCart(buyNow) {
@@ -107,9 +121,10 @@ function goCart() {
 
 onLoad((options = {}) => {
 	if (!options.id) {
-		uni.showToast({ title: '缺少商品参数', icon: 'none' })
+		errorMsg.value = '缺少商品参数'
 		return
 	}
+	currentId = options.id
 	load(options.id)
 })
 </script>
@@ -243,5 +258,20 @@ onLoad((options = {}) => {
 	text-align: center;
 	font-size: 24rpx;
 	color: #8a8f99;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 24rpx;
+}
+
+.tip-btn {
+	margin-top: 8rpx;
+	font-size: 26rpx;
+	color: #2f7d32;
+	background: #ffffff;
+	border: 1rpx solid #2f7d32;
+	border-radius: 999rpx;
+	padding: 0 40rpx;
+	line-height: 2.4;
 }
 </style>
