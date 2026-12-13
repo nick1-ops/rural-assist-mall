@@ -81,9 +81,11 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="150" fixed="right">
+        <el-table-column label="操作" width="240" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+            <el-button v-if="row.audit_status !== 1" link type="success" @click="changeAudit(row, 1)">通过</el-button>
+            <el-button v-if="row.audit_status !== 2" link type="danger" @click="changeAudit(row, 2)">驳回</el-button>
             <el-button link :type="row.status === 1 ? 'warning' : 'success'" @click="toggleStatus(row)">
               {{ row.status === 1 ? '下架' : '上架' }}
             </el-button>
@@ -119,7 +121,7 @@
 import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import ProductForm from './ProductForm.vue'
-import { getAdminProducts, updateProductStatus } from '@/api/products'
+import { getAdminProducts, updateProductStatus, auditProduct } from '@/api/products'
 import { getCategories } from '@/api/categories'
 import { getSuppliers } from '@/api/suppliers'
 import { useTable } from '@/composables/useTable'
@@ -162,6 +164,19 @@ async function onSubmit(payload) {
   formVisible.value = false
   await fetchData()
   ElMessage.success(payload?.isCreate ? '已创建，待审核通过后上架' : '已保存')
+}
+
+// 审核只改审核状态；通过后若仍为下架，提示管理员再上架
+async function changeAudit(row, auditStatus) {
+  const label = auditStatus === 1 ? '通过' : '驳回'
+  await ElMessageBox.confirm(`确定${label}「${row.name}」的审核吗？`, '商品审核', { type: 'warning' })
+  const result = await auditProduct(row.id, auditStatus)
+  if (auditStatus === 1 && result?.status === 0) {
+    ElMessage.success('审核已通过，商品仍是下架状态，点“上架”后才对用户可见')
+  } else {
+    ElMessage.success(`已${label}`)
+  }
+  fetchData()
 }
 
 async function toggleStatus(row) {

@@ -134,8 +134,7 @@ const form = reactive({
   origin: '',
   main_image: '',
   imagesText: '',
-  detail: '',
-  audit_status: 0
+  detail: ''
 })
 
 const rules = {
@@ -168,8 +167,7 @@ watch(
       origin: source?.origin || '',
       main_image: source?.main_image || '',
       imagesText: '',
-      detail: source?.detail || '',
-      audit_status: source?.audit_status ?? 0
+      detail: source?.detail || ''
     })
     if (!source?.id) return
     const seq = ++detailSeq
@@ -217,8 +215,7 @@ function buildPayload() {
     detail: form.detail.trim(),
     images
   }
-  // 编辑必须回传原审核状态：后端把缺省的 audit_status 视为 0，会把已通过的商品打回待审
-  if (isEdit.value) payload.audit_status = form.audit_status
+  // 审核状态由商品审核接口单独维护，编辑表单不再提交，避免保存一次就回到待审
   return payload
 }
 
