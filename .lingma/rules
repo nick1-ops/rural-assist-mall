@@ -21,8 +21,9 @@
 # 三、命名规范
 - 文件：模型 productModel.js、服务 productService.js、控制器 productController.js、路由 products.js
 - 变量与函数：小驼峰；常量全大写下划线
-- 数据库表名与字段名必须与《需求与设计说明书》第 4 章一致（sys_user、user_address、product、order_item、create_time、update_time、deleted），禁止自行改名
-- 表名避开 SQL 保留字：订单表用 `order` 时必须加反引号，或按说明书改用 order_info
+- 数据库表名与字段名必须与《需求与设计说明书》第 4 章一致（sys_user、user_address、supplier、category、product、shopping_cart、order、order_item、payment、shipment、create_time、update_time、deleted），禁止自行改名
+- order 是 SQL 保留字：建表与所有查询统一写成 "order"（双引号），不得省略引号，也不要改名
+- shopping_cart 表没有 deleted 字段，删除即物理删除；product 同时有 status（上下架）与 audit_status（审核状态），用户端列表要求两者都通过
 - 路由：小写复数，/api/products、/api/cart/items，管理端统一 /api/admin/xxx
 - 接口函数名：listXxx、getXxxById、createXxx、updateXxx、removeXxx
 
@@ -32,6 +33,7 @@
 - 失败：next(new ApiError(status, message, code))，由 errorHandler 输出 { code, message, data: null }
 - 框架级错误用 HTTP 语义码：400 参数错、401 未登录、403 无权限、404 不存在、429 限流
 - 业务冲突用分段业务码（HTTP 409）：1xxx 账号权限、2xxx 商品库存、3xxx 农户资质、4xxx 订单支付、5xxx 文件外部服务；常量统一加进 utils/errors.js 的 BIZ 对象，禁止在业务代码里写数字
+- 已约定：2007 库存不足、4002 状态不允许、5004 请求过于频繁（429），与说明书 5.3、5.4 的验收口径一致
 - 禁止把 err.message、堆栈、SQL 语句返回给前端；未知异常统一 5000"服务器内部错误"
 
 # 五、数据库与查询纪律

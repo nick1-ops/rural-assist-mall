@@ -16,7 +16,7 @@ test('超过阈值后返回 429 并带 Retry-After', async () => {
   await request(app).get('/api/health').expect(200)
 
   const third = await request(app).get('/api/health').expect(429)
-  assert.equal(third.body.code, 1006)
+  assert.equal(third.body.code, 5004)
   assert.equal(third.body.data, null)
   assert.ok(Number(third.headers['retry-after']) > 0, '应返回 Retry-After 秒数')
   assert.equal(third.headers['x-ratelimit-remaining'], '0')
