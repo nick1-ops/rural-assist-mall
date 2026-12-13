@@ -115,13 +115,7 @@ function goDetail(id) {
 }
 
 async function pay(item) {
-	try {
-		await post(`/orders/${item.id}/pay`, {})
-		uni.showToast({ title: '支付成功', icon: 'success' })
-		load(true)
-	} catch (error) {
-		// 重复支付等提示已统一处理
-	}
+	uni.navigateTo({ url: `/pages/order/pay?id=${item.id}&amount=${item.pay_amount}` })
 }
 
 function cancel(item) {

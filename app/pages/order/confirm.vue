@@ -30,7 +30,7 @@
 		</view>
 
 		<view class="footer">
-			<button class="submit" :loading="submitting" :disabled="!addressId" @click="submit">提交订单并支付</button>
+			<button class="submit" :loading="submitting" :disabled="!addressId" @click="submit">提交订单</button>
 		</view>
 	</view>
 </template>
@@ -70,21 +70,23 @@ async function loadItems() {
 
 async function submit() {
 	if (submitting.value) return
+	if (!addressId.value) {
+		uni.showToast({ title: '请先选择收货地址', icon: 'none' })
+		return
+	}
 	submitting.value = true
 	try {
+		// 只创建订单：状态为待付款，是否马上付款交给支付页，退出也不会丢单
 		const order = await post('/orders', {
 			addressId: addressId.value,
 			cartItemIds: cartItemIds.value,
 			remark: ''
 		})
-		// 创建订单返回的是 { orderId, orderNo, payAmount }，不是完整订单对象
 		const orderId = order.orderId || order.id
 		if (!orderId) throw new Error('下单返回缺少订单号')
-		await post(`/orders/${orderId}/pay`, {})
-		uni.showToast({ title: '支付成功', icon: 'success' })
-		setTimeout(() => {
-			uni.switchTab({ url: '/pages/index/index' })
-		}, 800)
+		uni.redirectTo({
+			url: `/pages/order/pay?id=${orderId}&amount=${order.payAmount || 0}`
+		})
 	} catch (error) {
 		// 库存不足等提示已统一处理
 	} finally {

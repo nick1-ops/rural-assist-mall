@@ -65,6 +65,12 @@
 			}
 		},
 		{
+			"path": "pages/order/pay",
+			"style": {
+				"navigationBarTitleText": "支付订单"
+			}
+		},
+		{
 			"path": "pages/supplier/workbench",
 			"style": {
 				"navigationBarTitleText": "农户工作台",
