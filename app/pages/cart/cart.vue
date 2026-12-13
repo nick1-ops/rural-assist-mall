@@ -218,7 +218,9 @@ onShow(load)
 	position: fixed;
 	left: 0;
 	right: 0;
-	bottom: 0;
+	/* tab 页有原生 tabBar，固定栏必须抬到 tabBar 之上，否则会被盖住 */
+	bottom: var(--window-bottom, 0);
+	z-index: 9;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;

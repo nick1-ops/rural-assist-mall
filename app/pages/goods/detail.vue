@@ -39,7 +39,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { get, post, assetUrl } from '@/utils/request'
+import { get, post, patch, assetUrl } from '@/utils/request'
 
 const goods = ref({})
 const quantity = 1
@@ -77,15 +77,28 @@ async function addToCart(buyNow) {
 	}
 	try {
 		// 后端购物车接口的字段是驼峰 productId，不是 product_id
-		await post('/cart/items', { productId: goods.value.id, quantity })
-		if (buyNow) {
-			uni.switchTab({ url: '/pages/cart/cart' })
-		} else {
+		const item = await post('/cart/items', { productId: goods.value.id, quantity })
+		if (!buyNow) {
 			uni.showToast({ title: '已加入购物车', icon: 'success' })
+			return
 		}
+		// 立即购买：把这一项勾上，直接进确认订单，不经过购物车列表
+		const cartItemId = item?.id || (await findCartItemId())
+		if (!cartItemId) {
+			uni.switchTab({ url: '/pages/cart/cart' })
+			return
+		}
+		await patch(`/cart/items/${cartItemId}`, { selected: 1 })
+		uni.navigateTo({ url: `/pages/order/confirm?cartItemIds=${cartItemId}` })
 	} catch (error) {
 		// 库存不足等提示已统一处理
 	}
+}
+
+async function findCartItemId() {
+	const data = await get('/cart', {}, { loading: false }).catch(() => ({ list: [] }))
+	const hit = (data.list || []).find((row) => row.product_id === goods.value.id)
+	return hit ? hit.id : null
 }
 
 function goCart() {
