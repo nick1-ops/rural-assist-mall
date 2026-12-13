@@ -96,6 +96,35 @@ test('PATCH 校验数量范围与库存', async () => {
   assert.equal(overStock.body.code, 2007)
 })
 
+test('POST /items/:id/update 与 PATCH 行为一致（小程序无 PATCH 支持）', async () => {
+  const changed = await request(app)
+    .post(`/api/cart/items/${ownCartItemId}/update`)
+    .set('Authorization', `Bearer ${userToken}`)
+    .send({ quantity: 6 })
+    .expect(200)
+  assert.equal(changed.body.data.quantity, 6)
+
+  const toggled = await request(app)
+    .post(`/api/cart/items/${ownCartItemId}/update`)
+    .set('Authorization', `Bearer ${userToken}`)
+    .send({ selected: 0 })
+    .expect(200)
+  assert.equal(toggled.body.data.selected, 0)
+
+  // 还原成后面用例期望的数量与勾选状态
+  await request(app)
+    .post(`/api/cart/items/${ownCartItemId}/update`)
+    .set('Authorization', `Bearer ${userToken}`)
+    .send({ quantity: 5, selected: 1 })
+    .expect(200)
+
+  const denied = await request(app)
+    .post(`/api/cart/items/${ownCartItemId}/update`)
+    .send({ quantity: 1 })
+    .expect(401)
+  assert.equal(denied.body.code, 1004)
+})
+
 test('购物车显示商品信息与汇总，删除后列表减少', async () => {
   const before = await request(app).get('/api/cart').set('Authorization', `Bearer ${userToken}`).expect(200)
   assert.equal(before.body.data.list.length, 1)

@@ -42,7 +42,7 @@
 <script setup>
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { get, del, patch, assetUrl } from '@/utils/request'
+import { get, del, patchCompat, assetUrl } from '@/utils/request'
 
 const list = ref([])
 const totalAmount = ref(0)
@@ -69,7 +69,7 @@ async function load() {
 
 async function toggleSelected(item) {
 	if (item.invalid) return
-	await patch(`/cart/items/${item.id}`, { selected: item.selected === 1 ? 0 : 1 })
+	await patchCompat(`/cart/items/${item.id}`, { selected: item.selected === 1 ? 0 : 1 })
 	await load()
 }
 
@@ -79,7 +79,7 @@ async function changeQuantity(item, delta) {
 		uni.showToast({ title: '数量不能再少了', icon: 'none' })
 		return
 	}
-	await patch(`/cart/items/${item.id}`, { quantity: next })
+	await patchCompat(`/cart/items/${item.id}`, { quantity: next })
 	await load()
 }
 

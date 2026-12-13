@@ -19,6 +19,15 @@
 			</view>
 		</view>
 
+		<view class="card" v-if="goods.supplier_name">
+			<view class="card-title">供货农户</view>
+			<view class="supplier-row">
+				<text class="supplier-name">{{ goods.supplier_name }}</text>
+				<text class="supplier-tag" :class="{ lv1: goods.supplier_status === 1, lv2: goods.supplier_status === 2 }">{{ supplierStatusText }}</text>
+			</view>
+			<text class="supplier-tip">商品由平台审核通过的农户直供，品质与售后由供货农户负责</text>
+		</view>
+
 		<view class="card">
 			<view class="card-title">商品详情</view>
 			<text class="detail">{{ goods.detail || '暂无详情' }}</text>
@@ -42,7 +51,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { get, post, patch, assetUrl } from '@/utils/request'
+import { get, post, patchCompat, assetUrl } from '@/utils/request'
 
 const goods = ref({})
 const errorMsg = ref('')
@@ -58,6 +67,12 @@ function formatYuan(value) {
 	const amount = Number(value)
 	return Number.isFinite(amount) ? amount.toFixed(2) : '0.00'
 }
+
+// 农户资质状态：0 待审 / 1 通过 / 2 驳回；缺失时提示信息待补充
+const supplierStatusText = computed(() => {
+	const map = { 0: '资质审核中', 1: '资质已认证', 2: '资质未通过' }
+	return map[goods.value.supplier_status] || '资质信息待补充'
+})
 
 function ensureLogin() {
 	const token = uni.getStorageSync('token')
@@ -102,7 +117,7 @@ async function addToCart(buyNow) {
 			uni.switchTab({ url: '/pages/cart/cart' })
 			return
 		}
-		await patch(`/cart/items/${cartItemId}`, { selected: 1 })
+		await patchCompat(`/cart/items/${cartItemId}`, { selected: 1 })
 		uni.navigateTo({ url: `/pages/order/confirm?cartItemIds=${cartItemId}` })
 	} catch (error) {
 		// 库存不足等提示已统一处理
@@ -198,6 +213,44 @@ onLoad((options = {}) => {
 	font-weight: 600;
 	color: #1f2329;
 	margin-bottom: 12rpx;
+}
+
+.supplier-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16rpx;
+}
+
+.supplier-name {
+	font-size: 28rpx;
+	font-weight: 600;
+	color: #1f2329;
+}
+
+.supplier-tag {
+	padding: 4rpx 16rpx;
+	border-radius: 999rpx;
+	font-size: 22rpx;
+	background: #f2f3f5;
+	color: #8a8f99;
+}
+
+.supplier-tag.lv1 {
+	background: #e8f6ec;
+	color: #1f8b4c;
+}
+
+.supplier-tag.lv2 {
+	background: #fdeceb;
+	color: #d93026;
+}
+
+.supplier-tip {
+	display: block;
+	margin-top: 12rpx;
+	font-size: 22rpx;
+	color: #8a8f99;
 }
 
 .detail {

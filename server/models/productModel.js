@@ -21,9 +21,14 @@ function listPublic({ keyword, categoryId, limit, offset, sort }) {
   return { list, total }
 }
 
+// 公开详情带上农户名称与资质状态：用户端要靠这两个信息判断供货方是否可信
 const findPublicById = (id) =>
-  db.prepare(`SELECT id, supplier_id, category_id, name, subtitle, main_image, detail, origin, price, stock, sales, status, audit_status
-    FROM product WHERE id = ? AND status = 1 AND audit_status = 1 AND deleted = 0`).get(id)
+  db.prepare(`SELECT p.id, p.supplier_id, p.category_id, p.name, p.subtitle, p.main_image, p.detail,
+    p.origin, p.price, p.stock, p.sales, p.status, p.audit_status,
+    s.name AS supplier_name, s.status AS supplier_status
+    FROM product p
+    LEFT JOIN supplier s ON s.id = p.supplier_id
+    WHERE p.id = ? AND p.status = 1 AND p.audit_status = 1 AND p.deleted = 0`).get(id)
 
 function create(values) {
   const result = db.prepare(`INSERT INTO product

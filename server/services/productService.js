@@ -81,7 +81,12 @@ function getProductById(id) {
   if (!Number.isInteger(productId) || productId <= 0) throw notFound('商品不存在')
   const product = productModel.findPublicById(productId)
   if (!product) throw notFound('商品不存在')
-  return { ...product, images: productImageModel.listByProductId(productId), supplier_name: null }
+  return {
+    ...product,
+    images: productImageModel.listByProductId(productId),
+    supplier_name: product.supplier_name,
+    supplier_status: product.supplier_status
+  }
 }
 
 function normalizeProduct(input, updating = false) {

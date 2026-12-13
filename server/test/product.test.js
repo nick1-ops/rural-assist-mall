@@ -86,6 +86,23 @@ test('商品详情返回产地和图集，未上架商品返回 404', async () =
   await request(app).get(`/api/products/${hidden.id}`).expect(404)
 })
 
+test('商品详情返回供货农户名称与资质状态', async () => {
+  // 商品夹具里的 supplier_id = 1，测试环境 seed 不建农户，这里补一条对应主体
+  db.prepare(`INSERT INTO supplier (id, user_id, name, contact_name, contact_phone, province, city, status)
+    VALUES (1, 2, '云岭生态农场', '李建国', '13700001111', '云南', '曲靖市', 0)`).run()
+
+  const product = db.prepare('SELECT id FROM product WHERE name = ?').get('红苹果')
+  const detail = await request(app).get(`/api/products/${product.id}`).expect(200)
+  assert.equal(detail.body.data.supplier_name, '云岭生态农场')
+  assert.equal(detail.body.data.supplier_status, 0)
+
+  // 农户被驳回时不再对外暴露名称，商品信息仍可读
+  db.prepare('UPDATE supplier SET status = 2 WHERE id = 1').run()
+  const rejected = await request(app).get(`/api/products/${product.id}`).expect(200)
+  assert.equal(rejected.body.data.supplier_status, 2)
+  db.prepare('UPDATE supplier SET status = 0 WHERE id = 1').run()
+})
+
 test('未登录和普通用户不能新增商品', async () => {
   await request(app).post('/api/admin/products').send({}).expect(401)
   const forbidden = await request(app)

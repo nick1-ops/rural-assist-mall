@@ -164,6 +164,17 @@ const put = (url, data, options = {}) => request({ ...options, url, data, method
 const patch = (url, data, options = {}) => request({ ...options, url, data, method: 'PATCH' })
 const del = (url, data, options = {}) => request({ ...options, url, data, method: 'DELETE' })
 
+// 微信小程序与 App 的 uni.request 不支持 PATCH：非 H5 端改走后端提供的 POST 别名
+// 调用方统一传资源路径（如 /cart/items/3），别名由这里补 /update
+function patchCompat(url, data, options = {}) {
+  // #ifdef H5
+  return patch(url, data, options)
+  // #endif
+  // #ifndef H5
+  return post(`${url}/update`, data, options)
+  // #endif
+}
+
 // 图片不走 /api 代理，要拼后端真实地址
 let IMG_ORIGIN = ''
 // #ifdef APP-PLUS
@@ -179,5 +190,5 @@ function assetUrl(url = '') {
   return IMG_ORIGIN + (url.charAt(0) === '/' ? url : `/${url}`)
 }
 
-export { request, get, post, put, patch, del, assetUrl }
-export default { request, get, post, put, patch, del, assetUrl }
+export { request, get, post, put, patch, patchCompat, del, assetUrl }
+export default { request, get, post, put, patch, patchCompat, del, assetUrl }
