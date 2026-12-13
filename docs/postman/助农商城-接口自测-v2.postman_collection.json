@@ -1,0 +1,1011 @@
+{
+  "info": {
+    "name": "乡村振兴助农商城 · 接口自测 v2",
+    "description": "综合大作业 任务2 后端验收集合（v2）。需要令牌的请求自带兜底登录，单独点开也能跑。对应说明书 5.1 统一响应、5.4 鉴权与限流。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "userToken",
+      "value": ""
+    },
+    {
+      "key": "addressId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 认证",
+      "item": [
+        {
+          "name": "01-1 登录（管理员 admin）",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "验收点：200 + 令牌 + 角色 ADMIN + 手机号脱敏 + 无 password_hash。同时把令牌写入集合变量 token。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 且 code=200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "pm.test('已签发令牌', function () {",
+                  "  pm.expect(body.data.token).to.be.a('string');",
+                  "  pm.expect(body.data.token.length).to.be.above(100);",
+                  "});",
+                  "pm.test('角色为 ADMIN', function () { pm.expect(body.data.user.role).to.eql('ADMIN'); });",
+                  "pm.test('手机号已脱敏', function () { pm.expect(body.data.user.phone).to.match(/^\\d{3}\\*{4}\\d{4}$/); });",
+                  "pm.test('不返回密码哈希', function () { pm.expect(JSON.stringify(body)).to.not.include('password_hash'); });",
+                  "pm.collectionVariables.set('token', body.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01-2 登录（农户 farmer）",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"farmer\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "拿普通用户令牌，供 03-2 验证 403。令牌写入 userToken。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 且角色为 USER', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data.user.role).to.eql('USER');",
+                  "});",
+                  "pm.collectionVariables.set('userToken', body.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01-3 注册新用户",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"tester01\",\n  \"password\": \"test123456\",\n  \"phone\": \"13900001111\",\n  \"nickname\": \"测试用户\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "首次 201，重复执行 409 + 1001，两者都算通过。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 或重复注册 409', function () { pm.expect([201, 409]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01-4 密码错误（401 + 1002）",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"wrong-pass\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "账号不存在与密码错误必须同提示，防账号枚举。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 401 且 code=1002', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(body.code).to.eql(1002);",
+                  "});",
+                  "pm.test('提示语不区分账号是否存在', function () { pm.expect(body.message).to.include('用户名或密码错误'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01-5 参数缺失（400 + 400）",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "参数校验在业务之前，返回 400 并带统一结构。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400 且 body.code=400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(body.code).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 用户资料",
+      "item": [
+        {
+          "name": "02-1 我的资料（带令牌）",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "description": "JWT 鉴权链路通，只返回必要字段。令牌为空时先自动登录。"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) {",
+                  "      pm.collectionVariables.set('token', res.json().data.token);",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 且返回本人信息', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data.username).to.eql('admin');",
+                  "});",
+                  "pm.test('手机号脱敏', function () { pm.expect(body.data.phone).to.match(/^\\d{3}\\*{4}\\d{4}$/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02-2 修改昵称（PUT）",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \"平台管理员\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "description": "只能改自己的资料，不接受请求体里的 id。"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) {",
+                  "      pm.collectionVariables.set('token', res.json().data.token);",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 且昵称已更新', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data.nickname).to.eql('平台管理员');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02-3 未登录访问（401 + 1004）",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "description": "无令牌一律 401，前端据此清状态跳登录。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 401 且 code=1004', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(body.code).to.eql(1004);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 权限与异常",
+      "item": [
+        {
+          "name": "03-1 管理员探活（200）",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "health"
+              ]
+            },
+            "description": "管理员角色链路通，返回操作人昵称与角色。"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) {",
+                  "      pm.collectionVariables.set('token', res.json().data.token);",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03-2 普通用户访问管理端（403 + 1005）",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "health"
+              ]
+            },
+            "description": "说明书表 20：关键接口鉴权返回 403。userToken 为空时先自动登录 farmer。"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('userToken')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'farmer', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) {",
+                  "      pm.collectionVariables.set('userToken', res.json().data.token);",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 403 且 code=1005', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(body.code).to.eql(1005);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03-3 不存在的接口（404 统一结构）",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/not-exist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "not-exist"
+              ]
+            },
+            "description": "兜底 404 与业务响应同结构，不返回 HTML 错误页。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 404 且为统一结构', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(body).to.have.property('code');",
+                  "  pm.expect(body).to.have.property('message');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03-4 登录限流（连续点至 429 + 5004）",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Runner 里把迭代设成 12 次，或手动连点 11 次：前 10 次 200，第 11 次起 429 + 5004 + Retry-After。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('未限流 200 / 限流 429', function () { pm.expect([200, 401, 429]).to.include(code); });",
+                  "if (code === 429) {",
+                  "  const body = pm.response.json();",
+                  "  pm.test('限流业务码为 5004', function () { pm.expect(body.code).to.eql(5004); });",
+                  "  pm.test('带 Retry-After 头', function () { pm.expect(pm.response.headers.has('Retry-After')).to.be.true; });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 收货地址",
+      "item": [
+        {
+          "name": "04-1 新增地址",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"receiver\": \"王海涛\",\n  \"phone\": \"13900001234\",\n  \"province\": \"广东省\",\n  \"city\": \"中山市\",\n  \"district\": \"石岐区\",\n  \"detail\": \"兴中道 12 号 3 栋 501\",\n  \"is_default\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/addresses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me",
+                "addresses"
+              ]
+            },
+            "description": "201 + 姓名手机号脱敏 + 门牌明文；addressId 写入集合变量。"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) {",
+                  "      pm.collectionVariables.set('token', res.json().data.token);",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 201 且已落库', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(body.data.id).to.be.a('number');",
+                  "});",
+                  "pm.test('姓名与手机号脱敏', function () {",
+                  "  pm.expect(body.data.receiver).to.include('*');",
+                  "  pm.expect(body.data.phone).to.match(/^\\d{3}\\*{4}\\d{4}$/);",
+                  "});",
+                  "pm.test('门牌号保留明文', function () { pm.expect(body.data.detail).to.include('501'); });",
+                  "pm.collectionVariables.set('addressId', body.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04-2 地址列表（脱敏）",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/addresses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me",
+                "addresses"
+              ]
+            },
+            "description": "只返回本人地址；默认地址最多一个；列表不含 phoneFull。"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) {",
+                  "      pm.collectionVariables.set('token', res.json().data.token);",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 且为数组', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "});",
+                  "pm.test('默认地址最多一个', function () {",
+                  "  const defaults = body.data.filter(function (x) { return x.is_default === 1; });",
+                  "  pm.expect(defaults.length).to.be.at.most(1);",
+                  "});",
+                  "pm.test('列表不下发完整手机号', function () {",
+                  "  body.data.forEach(function (x) { pm.expect(x).to.not.have.property('phoneFull'); });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04-3 修改本人地址（返回 phoneFull 供回填）",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"receiver\": \"王海涛\",\n  \"phone\": \"13900001234\",\n  \"province\": \"广东省\",\n  \"city\": \"中山市\",\n  \"district\": \"石岐区\",\n  \"detail\": \"兴中道 12 号 3 栋 502\",\n  \"is_default\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/addresses/{{addressId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me",
+                "addresses",
+                "{{addressId}}"
+              ]
+            },
+            "description": "改他人地址返回 404；本人修改回填完整手机号。"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('addressId')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/users/me/addresses',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pm.collectionVariables.get('token') },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ receiver: '王海涛', phone: '13900001234', province: '广东省', city: '中山市', district: '石岐区', detail: '兴中道 12 号 3 栋 501', is_default: 1 }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 201) {",
+                  "      pm.collectionVariables.set('addressId', res.json().data.id);",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 且回填完整手机号', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data.phoneFull).to.match(/^\\d{11}$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04-4 删除地址",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/addresses/{{addressId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me",
+                "addresses",
+                "{{addressId}}"
+              ]
+            },
+            "description": "删除后列表不再出现；再删一次返回 404。"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('addressId')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/users/me/addresses',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pm.collectionVariables.get('token') },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ receiver: '王海涛', phone: '13900001234', province: '广东省', city: '中山市', district: '石岐区', detail: '兴中道 12 号 3 栋 501', is_default: 1 }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 201) {",
+                  "      pm.collectionVariables.set('addressId', res.json().data.id);",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 且提示成功', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.message).to.include('删除');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
