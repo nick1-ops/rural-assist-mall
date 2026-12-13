@@ -5,7 +5,7 @@ const db = require('../db')
 const SORT_SQL = {
   price_asc: 'price ASC, id DESC',
   price_desc: 'price DESC, id DESC',
-  new: 'id DESC'
+  new: 'create_time DESC, id DESC'
 }
 
 function listPublic({ keyword, categoryId, limit, offset, sort }) {
@@ -36,7 +36,8 @@ function create(values) {
 
 function update(id, values) {
   return db.prepare(`UPDATE product SET supplier_id = ?, category_id = ?, name = ?, subtitle = ?,
-    main_image = ?, detail = ?, origin = ?, price = ?, stock = ?, audit_status = ?
+    main_image = ?, detail = ?, origin = ?, price = ?, stock = ?, audit_status = ?,
+    update_time = datetime('now', 'localtime')
     WHERE id = ? AND deleted = 0`)
     .run(values.supplierId, values.categoryId, values.name, values.subtitle, values.mainImage,
       values.detail, values.origin, values.price, values.stock, values.auditStatus, id)
@@ -45,6 +46,6 @@ function update(id, values) {
 const findById = (id) => db.prepare('SELECT id FROM product WHERE id = ? AND deleted = 0').get(id)
 
 const updateStatus = (id, status) =>
-  db.prepare('UPDATE product SET status = ? WHERE id = ? AND deleted = 0').run(status, id)
+  db.prepare("UPDATE product SET status = ?, update_time = datetime('now', 'localtime') WHERE id = ? AND deleted = 0").run(status, id)
 
 module.exports = { listPublic, findPublicById, create, update, findById, updateStatus }

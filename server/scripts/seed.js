@@ -1,8 +1,9 @@
 'use strict'
-// 初始化演示账号：admin（管理员）/ farmer（农户账号）
+// 初始化演示数据：账号（admin / farmer）、分类树、商品
 // 密码统一为 123456，仅供本地演示；交付说明中已注明上线前必须修改
 const bcrypt = require('bcryptjs')
 const config = require('../config')
+const db = require('../db')
 const userModel = require('../models/userModel')
 
 const DEMO_USERS = [
@@ -10,15 +11,130 @@ const DEMO_USERS = [
   { username: 'farmer', nickname: '示范农户', role: 'USER', phone: '13800000002' }
 ]
 
-async function seed() {
+// 二级分类树：parent 为空表示一级分类
+const DEMO_CATEGORIES = [
+  { name: '粮油米面', parent: null, sort: 1 },
+  { name: '时令果蔬', parent: null, sort: 2 },
+  { name: '干货山货', parent: null, sort: 3 },
+  { name: '优质大米', parent: '粮油米面', sort: 1 },
+  { name: '食用油', parent: '粮油米面', sort: 2 },
+  { name: '当季水果', parent: '时令果蔬', sort: 1 },
+  { name: '新鲜蔬菜', parent: '时令果蔬', sort: 2 },
+  { name: '菌菇干货', parent: '干货山货', sort: 1 },
+  { name: '土蜂蜜', parent: '干货山货', sort: 2 }
+]
+
+// catalogue 覆盖“上架”“下架”“待审”“软删除”四种状态，便于验收过滤逻辑
+const DEMO_PRODUCTS = [
+  {
+    name: '五常稻花香大米 5kg',
+    subtitle: '当季新米，颗粒饱满，蒸饭油亮',
+    category: '优质大米',
+    price: 59.9,
+    stock: 200,
+    sales: 36,
+    origin: '黑龙江五常',
+    status: 1,
+    audit: 1,
+    image: 'rice'
+  },
+  {
+    name: '农家压榨菜籽油 5L',
+    subtitle: '物理压榨，浓香不刺鼻',
+    category: '食用油',
+    price: 89,
+    stock: 120,
+    sales: 18,
+    origin: '湖北荆州',
+    status: 1,
+    audit: 1,
+    image: 'oil'
+  },
+  {
+    name: '赣南脐橙 5斤装',
+    subtitle: '现摘现发，酸甜多汁',
+    category: '当季水果',
+    price: 39.9,
+    stock: 80,
+    sales: 52,
+    origin: '江西赣州',
+    status: 1,
+    audit: 1,
+    image: 'orange'
+  },
+  {
+    name: '高山娃娃菜 3斤',
+    subtitle: '高山冷凉种植，叶片脆嫩',
+    category: '新鲜蔬菜',
+    price: 12.8,
+    stock: 60,
+    sales: 12,
+    origin: '云南曲靖',
+    status: 1,
+    audit: 1,
+    image: 'cabbage'
+  },
+  {
+    name: '深山干香菇 250g',
+    subtitle: '柴火烘干，泡发率高',
+    category: '菌菇干货',
+    price: 45,
+    stock: 150,
+    sales: 40,
+    origin: '福建古田',
+    status: 1,
+    audit: 1,
+    image: 'mushroom'
+  },
+  {
+    name: '中华土蜂蜜 500g',
+    subtitle: '一年一取，自然成熟蜜',
+    category: '土蜂蜜',
+    price: 68,
+    stock: 30,
+    sales: 88,
+    origin: '陕西秦岭',
+    status: 0,
+    audit: 1,
+    image: 'honey'
+  },
+  {
+    name: '散养土鸡蛋 30枚',
+    subtitle: '林下散养，蛋黄橙红',
+    category: '新鲜蔬菜',
+    price: 35,
+    stock: 40,
+    sales: 0,
+    origin: '河南信阳',
+    status: 0,
+    audit: 0,
+    image: 'egg'
+  },
+  {
+    name: '手工红薯粉条 2斤',
+    subtitle: '零添加，久煮不糊',
+    category: '菌菇干货',
+    price: 26,
+    stock: 25,
+    sales: 5,
+    origin: '山东临沂',
+    status: 1,
+    audit: 1,
+    deleted: 1,
+    image: 'noodle'
+  }
+]
+
+const PHOTO = (seed) => `https://picsum.photos/seed/${seed}/600/600`
+
+function seedUsers() {
   const exists = userModel.countAll()
   if (exists > 0) {
-    console.log(`已存在 ${exists} 个账号，跳过初始化`)
+    console.log(`账号已存在 ${exists} 个，跳过`)
     return
   }
-
   for (const item of DEMO_USERS) {
-    const passwordHash = await bcrypt.hash('123456', config.bcryptRounds)
+    const passwordHash = bcrypt.hashSync('123456', config.bcryptRounds)
     userModel.create({
       username: item.username,
       passwordHash,
@@ -28,8 +144,86 @@ async function seed() {
     })
     console.log(`已创建账号: ${item.username} / 123456（${item.role}）`)
   }
+}
 
-  console.log('演示账号初始化完成')
+function seedCategories() {
+  const total = db.prepare('SELECT COUNT(*) AS c FROM category').get().c
+  if (total > 0) {
+    console.log(`分类已存在 ${total} 条，跳过`)
+    return
+  }
+
+  const insert = db.prepare('INSERT INTO category (parent_id, name, sort, status, deleted) VALUES (?, ?, ?, 1, 0)')
+  const idByName = new Map()
+
+  // 先插一级，再插二级，保证 parent_id 能取到
+  for (const item of DEMO_CATEGORIES.filter((c) => !c.parent)) {
+    const info = insert.run(null, item.name, item.sort)
+    idByName.set(item.name, Number(info.lastInsertRowid))
+  }
+  for (const item of DEMO_CATEGORIES.filter((c) => c.parent)) {
+    const parentId = idByName.get(item.parent)
+    const info = insert.run(parentId, item.name, item.sort)
+    idByName.set(item.name, Number(info.lastInsertRowid))
+  }
+  console.log(`已创建分类 ${idByName.size} 个（3 个一级 + 6 个二级）`)
+}
+
+function seedProducts() {
+  const total = db.prepare('SELECT COUNT(*) AS c FROM product').get().c
+  if (total > 0) {
+    console.log(`商品已存在 ${total} 条，跳过`)
+    return
+  }
+
+  const categoryIdOf = db.prepare('SELECT id FROM category WHERE name = ?')
+  const insertProduct = db.prepare(`
+    INSERT INTO product
+      (supplier_id, category_id, name, subtitle, main_image, detail, origin,
+       price, stock, sales, status, audit_status, deleted)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `)
+  const insertImage = db.prepare('INSERT INTO product_image (product_id, image_url, sort) VALUES (?, ?, ?)')
+
+  let count = 0
+  for (const item of DEMO_PRODUCTS) {
+    const category = categoryIdOf.get(item.category)
+    if (!category) continue
+    const detail = `${item.subtitle}。产地：${item.origin}，农户直发，支持 7 天无理由退换。本商品为课程演示数据。`
+    const info = insertProduct.run(
+      1,
+      category.id,
+      item.name,
+      item.subtitle,
+      PHOTO(item.image),
+      detail,
+      item.origin,
+      item.price,
+      item.stock,
+      item.sales,
+      item.status,
+      item.audit,
+      item.deleted || 0
+    )
+    const productId = Number(info.lastInsertRowid)
+    // 首个商品额外给 3 张图集，用于验证详情页图集
+    if (item.image === 'rice') {
+      insertImage.run(productId, PHOTO('rice-2'), 1)
+      insertImage.run(productId, PHOTO('rice-3'), 2)
+      insertImage.run(productId, PHOTO('rice-4'), 3)
+    } else {
+      insertImage.run(productId, PHOTO(item.image), 0)
+    }
+    count += 1
+  }
+  console.log(`已创建商品 ${count} 条（5 条上架、1 条下架、1 条待审、1 条软删除）`)
+}
+
+async function seed() {
+  seedUsers()
+  seedCategories()
+  seedProducts()
+  console.log('演示数据初始化完成')
 }
 
 if (require.main === module) {
@@ -41,4 +235,4 @@ if (require.main === module) {
     })
 }
 
-module.exports = { seed, DEMO_USERS }
+module.exports = { seed, DEMO_USERS, DEMO_CATEGORIES, DEMO_PRODUCTS }

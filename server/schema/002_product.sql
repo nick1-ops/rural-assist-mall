@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS category (
   sort      INTEGER NOT NULL DEFAULT 0,
   status    INTEGER NOT NULL DEFAULT 1 CHECK (status IN (0, 1)),
   deleted   INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+  create_time TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  update_time TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
   FOREIGN KEY (parent_id) REFERENCES category(id)
 );
 
@@ -24,6 +26,8 @@ CREATE TABLE IF NOT EXISTS product (
   status       INTEGER NOT NULL DEFAULT 0 CHECK (status IN (0, 1)),
   audit_status INTEGER NOT NULL DEFAULT 0 CHECK (audit_status IN (0, 1, 2)),
   deleted      INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+  create_time  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+  update_time  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
   FOREIGN KEY (category_id) REFERENCES category(id)
 );
 
