@@ -77,7 +77,10 @@ async function submit() {
 			cartItemIds: cartItemIds.value,
 			remark: ''
 		})
-		await post(`/orders/${order.id}/pay`, { payType: 1 })
+		// 创建订单返回的是 { orderId, orderNo, payAmount }，不是完整订单对象
+		const orderId = order.orderId || order.id
+		if (!orderId) throw new Error('下单返回缺少订单号')
+		await post(`/orders/${orderId}/pay`, {})
 		uni.showToast({ title: '支付成功', icon: 'success' })
 		setTimeout(() => {
 			uni.switchTab({ url: '/pages/index/index' })

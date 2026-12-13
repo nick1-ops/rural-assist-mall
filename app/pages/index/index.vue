@@ -12,7 +12,7 @@
 		</view>
 
 		<swiper v-if="banners.length" class="banner" indicator-dots autoplay circular :interval="4000">
-			<swiper-item v-for="item in banners" :key="item.id">
+			<swiper-item v-for="item in banners" :key="item.id" @click="goBanner(item)">
 				<image class="banner-img" :src="assetUrl(item.image)" mode="aspectFill" />
 			</swiper-item>
 		</swiper>
@@ -143,6 +143,12 @@ function goCategory() {
 function goDetail(id) {
 	if (!id) return
 	uni.navigateTo({ url: `/pages/goods/detail?id=${id}` })
+}
+
+// 后端轮播的 link 还是旧路径（/pages/product/detail），只取其中的 id，跳我们自己的详情页
+function goBanner(item) {
+	const matched = String(item.link || '').match(/[?&]id=(\d+)/)
+	if (matched) goDetail(matched[1])
 }
 
 onLoad(() => {

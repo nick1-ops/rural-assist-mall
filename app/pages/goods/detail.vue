@@ -71,8 +71,13 @@ async function load(id) {
 
 async function addToCart(buyNow) {
 	if (!ensureLogin()) return
+	if (!goods.value.id) {
+		uni.showToast({ title: '商品还没加载完，请稍后再试', icon: 'none' })
+		return
+	}
 	try {
-		await post('/cart/items', { product_id: goods.value.id, quantity })
+		// 后端购物车接口的字段是驼峰 productId，不是 product_id
+		await post('/cart/items', { productId: goods.value.id, quantity })
 		if (buyNow) {
 			uni.switchTab({ url: '/pages/cart/cart' })
 		} else {
