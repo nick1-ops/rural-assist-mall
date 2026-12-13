@@ -74,8 +74,12 @@ function createError(message, code, toastMessage) {
 
 function handleResponse(response, includeMeta) {
   const body = response.data
-  // 代理或网关异常时返回 HTML，不能当成业务错误处理
+  // 代理或网关异常时返回 HTML/纯文本：最常见的原因是后端没启动（Vite/HBuilderX 代理连不上 3000）
   if (!body || typeof body !== 'object') {
+    const status = Number(response.statusCode)
+    if (status === 500 || status === 502 || status === 503 || status === 504) {
+      throw createError('后端服务未启动或端口不通', 502, '后端没启动，先在 server 目录 npm start')
+    }
     throw createError('服务暂时不可用，请稍后重试', 502, '服务暂时不可用')
   }
   const code = body.code !== undefined ? Number(body.code) : Number(response.statusCode)
