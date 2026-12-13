@@ -7,5 +7,6 @@ const ctrl = require('../controllers/userController')
 const router = express.Router()
 
 router.get('/me', requireAuth, ctrl.me)
+router.put('/me', requireAuth, ctrl.updateProfile)
 
 module.exports = router

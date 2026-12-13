@@ -1,8 +1,9 @@
 'use strict'
-// 认证模块路由：登录已实现；注册留给“用户与权限”模块生成（POST /api/auth/register）
+// 认证模块路由：注册与登录
 const express = require('express')
 const config = require('../config')
 const ctrl = require('../controllers/authController')
+const userCtrl = require('../controllers/userController')
 const { createRateLimiter } = require('../middlewares/rateLimit')
 
 const router = express.Router()
@@ -16,5 +17,6 @@ const loginLimiter = createRateLimiter({
 })
 
 router.post('/login', loginLimiter, ctrl.login)
+router.post('/register', userCtrl.register)
 
 module.exports = router
