@@ -10,10 +10,24 @@ const listProducts = asyncWrap(async (req, res) => {
   return paged(res, result.list, result.total, result.page, result.size)
 })
 const getProductById = asyncWrap(async (req, res) => ok(res, productService.getProductById(req.params.id)))
+const listAdminProducts = asyncWrap(async (req, res) => {
+  const result = productService.listAdminProducts(req.query)
+  return paged(res, result.list, result.total, result.page, result.size)
+})
+const getAdminProductById = asyncWrap(async (req, res) => ok(res, productService.getAdminProduct(req.params.id)))
 const createProduct = asyncWrap(async (req, res) => created(res, productService.createProduct(req.body)))
 const updateProduct = asyncWrap(async (req, res) => ok(res, productService.updateProduct(req.params.id, req.body)))
 const updateProductStatus = asyncWrap(async (req, res) =>
   ok(res, productService.updateProductStatus(req.params.id, req.body))
 )
 
-module.exports = { listCategories, listProducts, getProductById, createProduct, updateProduct, updateProductStatus }
+module.exports = {
+  listCategories,
+  listProducts,
+  getProductById,
+  listAdminProducts,
+  getAdminProductById,
+  createProduct,
+  updateProduct,
+  updateProductStatus
+}

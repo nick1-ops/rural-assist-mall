@@ -43,6 +43,39 @@ function listProducts(query = {}) {
   return { ...result, page, size }
 }
 
+// 可选枚举参数：缺省用 -1 表示不加条件，传值必须落在允许集合内
+function parseEnum(value, allowed, message) {
+  if (value === undefined || value === '') return -1
+  const parsed = Number(value)
+  if (!Number.isInteger(parsed) || !allowed.includes(parsed)) throw badRequest(message)
+  return parsed
+}
+
+// 管理端列表：公开接口只返回上架且审核通过的商品，后台需要看到全量状态
+function listAdminProducts(query = {}) {
+  const page = parsePage(query.page, 1)
+  const size = Math.min(parsePage(query.size, 10), 50)
+  const categoryId = query.categoryId === undefined || query.categoryId === '' ? 0 : Number(query.categoryId)
+  if (!Number.isInteger(categoryId) || categoryId < 0) throw badRequest('分类参数有误')
+  const result = productModel.listAdmin({
+    keyword: typeof query.keyword === 'string' ? query.keyword.trim() : '',
+    categoryId,
+    status: parseEnum(query.status, [0, 1], '商品状态参数有误'),
+    auditStatus: parseEnum(query.auditStatus, [0, 1, 2], '审核状态参数有误'),
+    limit: size,
+    offset: (page - 1) * size
+  })
+  return { ...result, page, size }
+}
+
+// 管理端详情：下架或待审核商品同样可读，供编辑表单回填
+function getAdminProduct(id) {
+  const productId = parseProductId(id)
+  const product = productModel.findAdminById(productId)
+  if (!product) throw notFound('商品不存在')
+  return { ...product, images: productImageModel.listByProductId(productId) }
+}
+
 function getProductById(id) {
   const productId = Number(id)
   if (!Number.isInteger(productId) || productId <= 0) throw notFound('商品不存在')
@@ -147,4 +180,13 @@ function updateProductStatus(id, input) {
   return { id: productId, status: input.status }
 }
 
-module.exports = { listCategories, listProducts, getProductById, createProduct, updateProduct, updateProductStatus }
+module.exports = {
+  listCategories,
+  listProducts,
+  listAdminProducts,
+  getProductById,
+  getAdminProduct,
+  createProduct,
+  updateProduct,
+  updateProductStatus
+}

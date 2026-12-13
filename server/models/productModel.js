@@ -43,9 +43,39 @@ function update(id, values) {
       values.detail, values.origin, values.price, values.stock, values.auditStatus, id)
 }
 
+// 管理端列表：不过滤上下架与审核状态，附带农户名与分类名，便于后台直接展示
+const ADMIN_FIELDS = `p.id, p.supplier_id, p.category_id, p.name, p.subtitle, p.main_image, p.detail,
+  p.origin, p.price, p.stock, p.sales, p.status, p.audit_status, p.create_time, p.update_time,
+  s.name AS supplier_name, c.name AS category_name`
+
+function listAdmin({ keyword, categoryId, status, auditStatus, limit, offset }) {
+  const where = `p.deleted = 0
+    AND (? = '' OR p.name LIKE '%' || ? || '%')
+    AND (? = 0 OR p.category_id = ?)
+    AND (? = -1 OR p.status = ?)
+    AND (? = -1 OR p.audit_status = ?)`
+  const params = [keyword, keyword, categoryId, categoryId, status, status, auditStatus, auditStatus]
+  const total = db.prepare(`SELECT COUNT(*) AS total FROM product p WHERE ${where}`).get(...params).total
+  const list = db
+    .prepare(`SELECT ${ADMIN_FIELDS}
+      FROM product p
+      LEFT JOIN supplier s ON s.id = p.supplier_id
+      LEFT JOIN category c ON c.id = p.category_id
+      WHERE ${where} ORDER BY p.id DESC LIMIT ? OFFSET ?`)
+    .all(...params, limit, offset)
+  return { list, total }
+}
+
+const findAdminById = (id) =>
+  db.prepare(`SELECT ${ADMIN_FIELDS}
+    FROM product p
+    LEFT JOIN supplier s ON s.id = p.supplier_id
+    LEFT JOIN category c ON c.id = p.category_id
+    WHERE p.id = ? AND p.deleted = 0`).get(id)
+
 const findById = (id) => db.prepare('SELECT id FROM product WHERE id = ? AND deleted = 0').get(id)
 
 const updateStatus = (id, status) =>
   db.prepare("UPDATE product SET status = ?, update_time = datetime('now', 'localtime') WHERE id = ? AND deleted = 0").run(status, id)
 
-module.exports = { listPublic, findPublicById, create, update, findById, updateStatus }
+module.exports = { listPublic, findPublicById, listAdmin, findAdminById, create, update, findById, updateStatus }
