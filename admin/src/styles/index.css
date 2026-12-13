@@ -1,0 +1,78 @@
+@import './variables.css';
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--app-text-primary);
+  background: var(--app-bg-page);
+  font-size: 14px;
+}
+
+/* 卡片圆角统一走变量，避免每个页面各写一份 */
+.el-card {
+  border-radius: var(--app-radius);
+}
+
+.page {
+  padding: var(--app-gap);
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--app-gap-md);
+}
+
+.page-title {
+  margin: 0;
+  font-size: var(--app-title-font-size);
+  font-weight: 600;
+  color: var(--app-text-primary);
+}
+
+.page-tip {
+  color: var(--app-text-secondary);
+  font-size: 13px;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-gap-md);
+  margin-bottom: var(--app-gap);
+}
+
+.pagination-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--app-gap);
+}
+
+.cell-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  border: 1px solid var(--app-border-color);
+  background: var(--app-bg-page);
+}
+
+.cell-sub {
+  color: var(--app-text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.muted {
+  color: var(--app-text-secondary);
+}

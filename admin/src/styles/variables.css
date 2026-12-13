@@ -1,0 +1,32 @@
+/* 主题变量：助农绿为主色，Element Plus 的派生色跟着一起改，避免出现两套绿 */
+:root {
+  --app-color-primary: #2f8f4e;
+  --app-color-primary-dark: #256f3d;
+  --app-color-success: #2f8f4e;
+  --app-color-warning: #d9822b;
+  --app-color-danger: #d64545;
+  --app-text-primary: #1f2329;
+  --app-text-regular: #4e5969;
+  --app-text-secondary: #86909c;
+  --app-border-color: #e5e6eb;
+  --app-bg-page: #f5f7fa;
+  --app-bg-card: #ffffff;
+  --app-sidebar-bg: #1f2d24;
+  --app-sidebar-text: #c9d2cb;
+  --app-radius: 6px;
+  --app-gap-sm: 8px;
+  --app-gap-md: 12px;
+  --app-gap: 16px;
+  --app-title-font-size: 20px;
+  --app-sidebar-width: 210px;
+  --app-sidebar-collapse-width: 64px;
+  --app-header-height: 56px;
+
+  --el-color-primary: #2f8f4e;
+  --el-color-primary-light-3: #5aa974;
+  --el-color-primary-light-5: #8ac29d;
+  --el-color-primary-light-7: #badbc6;
+  --el-color-primary-light-8: #d1e7d9;
+  --el-color-primary-light-9: #e8f3ec;
+  --el-color-primary-dark-2: #256f3d;
+}
