@@ -21,8 +21,8 @@
 # 三、命名规范
 - 文件：模型 productModel.js、服务 productService.js、控制器 productController.js、路由 products.js
 - 变量与函数：小驼峰；常量全大写下划线
-- 数据库表名与字段名必须与《需求与设计说明书》第 4 章一致（sys_user、user_address、supplier、category、product、shopping_cart、order、order_item、payment、shipment、create_time、update_time、deleted），禁止自行改名
-- order 是 SQL 保留字：建表与所有查询统一写成 "order"（双引号），不得省略引号，也不要改名
+- 数据库表名与字段名必须与《需求与设计说明书》第 4 章一致（sys_user、user_address、supplier、category、product、shopping_cart、order_info、order_item、payment、shipment、create_time、update_time、deleted），禁止自行改名
+- 订单主表固定叫 order_info（原设计 order 是 SQL 保留字，已改名），不得再用 order 建表，也不要用 order 作别名
 - shopping_cart 表没有 deleted 字段，删除即物理删除；product 同时有 status（上下架）与 audit_status（审核状态），用户端列表要求两者都通过
 - 路由：小写复数，/api/products、/api/cart/items，管理端统一 /api/admin/xxx
 - 接口函数名：listXxx、getXxxById、createXxx、updateXxx、removeXxx
