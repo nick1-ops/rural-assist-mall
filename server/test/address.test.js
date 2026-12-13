@@ -120,3 +120,25 @@ test('未登录不能操作地址，删除后从列表隐藏', async () => {
     .expect(200)
   assert.ok(!list.body.data.some((item) => item.id === userAddressId))
 })
+
+test('门牌号保留明文供本人分辨，完整手机号只在修改回填时出现', async () => {
+  const created = await request(app)
+    .post('/api/users/me/addresses')
+    .set('Authorization', `Bearer ${userToken}`)
+    .send(addressBody({ detail: '文三路 100 号 1 幢 101 室' }))
+    .expect(201)
+  // 姓名与手机号脱敏，门牌号不打码
+  assert.equal(created.body.data.receiver, '张*')
+  assert.equal(created.body.data.phone, '138****5678')
+  assert.equal(created.body.data.detail, '文三路 100 号 1 幢 101 室')
+  assert.ok(!('phoneFull' in created.body.data))
+
+  const list = await request(app)
+    .get('/api/users/me/addresses')
+    .set('Authorization', `Bearer ${userToken}`)
+    .expect(200)
+  const row = list.body.data.find((item) => item.id === created.body.data.id)
+  assert.ok(row)
+  assert.equal(row.detail, '文三路 100 号 1 幢 101 室')
+  assert.ok(!('phoneFull' in row))
+})
