@@ -41,6 +41,10 @@
 				<text>我的订单</text>
 				<text class="menu-arrow">›</text>
 			</view>
+			<view class="menu" v-if="token" @click="goWorkbench">
+				<text>农户工作台</text>
+				<text class="menu-arrow">发货</text>
+			</view>
 			<view class="menu" @click="logout" v-if="token">
 				<text>退出登录</text>
 				<text class="menu-arrow">›</text>
@@ -127,6 +131,14 @@ function goOrders() {
 		return
 	}
 	uni.navigateTo({ url: '/pages/order/list' })
+}
+
+function goWorkbench() {
+	if (!token.value) {
+		goLogin()
+		return
+	}
+	uni.navigateTo({ url: '/pages/supplier/workbench' })
 }
 
 function goLogin() {

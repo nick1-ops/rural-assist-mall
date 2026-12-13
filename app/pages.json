@@ -65,6 +65,13 @@
 			}
 		},
 		{
+			"path": "pages/supplier/workbench",
+			"style": {
+				"navigationBarTitleText": "农户工作台",
+				"enablePullDownRefresh": true
+			}
+		},
+		{
 			"path": "pages/login/login",
 			"style": {
 				"navigationBarTitleText": "登录"
