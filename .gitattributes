@@ -1,0 +1,22 @@
+# 统一换行符为 LF，避免 Windows 与 macOS 协作时整文件变更
+* text=auto eol=lf
+
+# 图片与二进制文件不做换行转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.mp3 binary
+*.mp4 binary
+*.docx binary
+*.xlsx binary
+*.zip binary
+
+# 脚本保持 LF
+*.sh text eol=lf
+*.ps1 text eol=crlf
+
+# 避免 Git 把 Word 文档当文本显示差异
+*.docx -diff

@@ -1,0 +1,11 @@
+# <type>(<scope>): <subject>
+# 例：feat(server): 新增商品列表接口
+#
+# type：feat 新功能 / fix 修复 / docs 文档 / style 格式 / refactor 重构
+#       perf 性能 / test 测试 / build 构建 / ci 集成 / chore 杂项 / revert 回滚
+# scope：server / admin / app / docs / config，跨模块可省略
+# subject：中文，动词开头，不超过 30 字，不加句号
+#
+# 以下为正文，说明"为什么改"，每行不超过 72 字符；不需要可整段删除
+#
+# 关联任务：Refs 任务2-商品模块
