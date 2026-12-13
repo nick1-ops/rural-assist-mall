@@ -301,12 +301,15 @@ function seedSuppliers() {
   console.log(`已创建农户 ${DEMO_SUPPLIERS.length} 条（2 待审、1 通过、1 驳回）`)
 }
 
-async function seed() {
+async function seed({ withDemo = process.env.NODE_ENV !== 'test' } = {}) {
   seedUsers()
-  seedCategories()
-  seedProducts()
-  seedSuppliers()
-  console.log('演示数据初始化完成')
+  // 业务演示数据只在手动 seed 时写入；测试里只建账号，避免污染用例的期望条数
+  if (withDemo) {
+    seedCategories()
+    seedProducts()
+    seedSuppliers()
+  }
+  console.log(`演示数据初始化完成${withDemo ? '' : '（测试环境，仅建账号）'}`)
 }
 
 if (require.main === module) {
