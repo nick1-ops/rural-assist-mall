@@ -114,6 +114,17 @@ function shipOrderBySupplier(user, id, input) {
   return doShip(orderId, values)
 }
 
+// node:sqlite 抛的是通用 ERR_SQLITE_ERROR，具体是哪种约束要看 errcode 与 message，
+// 早先只判断 SQLITE_CONSTRAINT_UNIQUE 会让重复运单号漏成 500，这里三种线索都认
+function isUniqueViolation(error) {
+  if (!error) return false
+  const code = String(error.code || '')
+  const message = String(error.message || '')
+  return code.includes('SQLITE_CONSTRAINT_UNIQUE') ||
+    Number(error.errcode) === 2067 ||
+    /UNIQUE constraint failed/i.test(message)
+}
+
 // 管理端和农户端共用的发货事务：状态必须为 1（已付款待发货）
 function doShip(orderId, values) {
   db.exec('BEGIN')
@@ -127,8 +138,13 @@ function doShip(orderId, values) {
     db.exec('COMMIT')
   } catch (error) {
     db.exec('ROLLBACK')
-    if (String(error.code || error.message).includes('SQLITE_CONSTRAINT_UNIQUE')) {
-      throw conflict('物流单号或订单已登记发货', BIZ.ORDER_STATUS_INVALID)
+    if (isUniqueViolation(error)) {
+      // 两个唯一约束要分开说：运单号被占用是填写问题，订单已有物流是重复提交
+      const target = String(error.message || '')
+      if (target.includes('tracking_no')) {
+        throw conflict('该运单号已被其他订单使用，请核对后重新填写', BIZ.ORDER_STATUS_INVALID)
+      }
+      throw conflict('该订单已登记发货', BIZ.ORDER_STATUS_INVALID)
     }
     throw error
   }

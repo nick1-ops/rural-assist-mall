@@ -123,6 +123,21 @@ test('订单含他人商品时农户发货被拒且不写物流记录', async ()
     .get(mixedOrderId).count, 0)
 })
 
+test('运单号与其他订单重复时返回 409 并给出可读提示', async () => {
+  const duplicateOrderId = insertOrder('20261214130000000004', 1)
+  insertItem(duplicateOrderId, 1, 1, '深山干香菇 250g')
+  const response = await request(app)
+    .post(`/api/supplier/orders/${duplicateOrderId}/ship`)
+    .set('Authorization', `Bearer ${farmerToken}`)
+    .send({ companyCode: 'zt', companyName: '中通快递', trackingNo: 'ZT202612140001' })
+    .expect(409)
+  assert.equal(response.body.code, 4002)
+  assert.match(response.body.message, /运单号/)
+  assert.equal(db.prepare('SELECT status FROM order_info WHERE id = ?').get(duplicateOrderId).status, 1)
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM shipment WHERE order_id = ?')
+    .get(duplicateOrderId).count, 0)
+})
+
 test('农户发货同样受状态约束，非已付款订单返回 409/4002', async () => {
   const unpaidId = insertOrder('20261214130000000003', 0)
   insertItem(unpaidId, 1, 1, '深山干香菇 250g')
