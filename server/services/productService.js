@@ -107,8 +107,6 @@ function normalizeProduct(input, updating = false) {
   if (!Array.isArray(images) || images.some((url) => typeof url !== 'string' || !url.trim() || url.length > 500)) {
     throw badRequest('商品图集参数有误')
   }
-  const auditStatus = updating && input.audit_status !== undefined ? Number(input.audit_status) : 0
-  if (![0, 1, 2].includes(auditStatus)) throw badRequest('审核状态参数有误')
   return {
     supplierId,
     categoryId,
@@ -119,7 +117,6 @@ function normalizeProduct(input, updating = false) {
     origin: optionalText(input.origin, 255),
     price: Math.round(price * 100) / 100,
     stock,
-    auditStatus,
     images
   }
 }
@@ -151,7 +148,7 @@ function createProduct(input) {
 
 function updateProduct(id, input) {
   const productId = parseProductId(id)
-  const current = productModel.findById(productId)
+  const current = productModel.findAdminById(productId)
   if (!current) throw notFound('商品不存在')
   const values = normalizeProduct(input, true)
   db.exec('BEGIN')
@@ -163,7 +160,7 @@ function updateProduct(id, input) {
     db.exec('ROLLBACK')
     throw error
   }
-  return { id: productId, audit_status: values.auditStatus }
+  return { id: productId, audit_status: current.audit_status }
 }
 
 function parseProductId(id) {
@@ -180,6 +177,21 @@ function updateProductStatus(id, input) {
   return { id: productId, status: input.status }
 }
 
+// 商品审核：新增默认待审（0），管理员通过（1）后配合上架才对用户可见，驳回（2）则不可见
+function auditProduct(id, input) {
+  const productId = parseProductId(id)
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw badRequest('审核参数有误')
+  const auditStatus = Number(input.auditStatus)
+  if (![1, 2].includes(auditStatus)) throw badRequest('审核结果只能为 1（通过）或 2（驳回）')
+  const product = productModel.findAdminById(productId)
+  if (!product) throw notFound('商品不存在')
+  if (Number(product.audit_status) === auditStatus) {
+    return { id: productId, audit_status: auditStatus, status: product.status }
+  }
+  productModel.updateAudit(productId, auditStatus)
+  return { id: productId, audit_status: auditStatus, status: product.status }
+}
+
 module.exports = {
   listCategories,
   listProducts,
@@ -188,5 +200,6 @@ module.exports = {
   getAdminProduct,
   createProduct,
   updateProduct,
-  updateProductStatus
+  updateProductStatus,
+  auditProduct
 }

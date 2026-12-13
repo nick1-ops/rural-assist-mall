@@ -34,13 +34,14 @@ function create(values) {
   return Number(result.lastInsertRowid)
 }
 
+// 编辑商品不再改写审核状态：审核由独立接口负责，避免保存一次就回到待审
 function update(id, values) {
   return db.prepare(`UPDATE product SET supplier_id = ?, category_id = ?, name = ?, subtitle = ?,
-    main_image = ?, detail = ?, origin = ?, price = ?, stock = ?, audit_status = ?,
+    main_image = ?, detail = ?, origin = ?, price = ?, stock = ?,
     update_time = datetime('now', 'localtime')
     WHERE id = ? AND deleted = 0`)
     .run(values.supplierId, values.categoryId, values.name, values.subtitle, values.mainImage,
-      values.detail, values.origin, values.price, values.stock, values.auditStatus, id)
+      values.detail, values.origin, values.price, values.stock, id)
 }
 
 // 管理端列表：不过滤上下架与审核状态，附带农户名与分类名，便于后台直接展示
@@ -78,4 +79,19 @@ const findById = (id) => db.prepare('SELECT id FROM product WHERE id = ? AND del
 const updateStatus = (id, status) =>
   db.prepare("UPDATE product SET status = ?, update_time = datetime('now', 'localtime') WHERE id = ? AND deleted = 0").run(status, id)
 
-module.exports = { listPublic, findPublicById, listAdmin, findAdminById, create, update, findById, updateStatus }
+// 审核只改 audit_status：1 通过、2 驳回，商品是否上架仍由 status 控制
+const updateAudit = (id, auditStatus) =>
+  db.prepare("UPDATE product SET audit_status = ?, update_time = datetime('now', 'localtime') WHERE id = ? AND deleted = 0")
+    .run(auditStatus, id)
+
+module.exports = {
+  listPublic,
+  findPublicById,
+  listAdmin,
+  findAdminById,
+  create,
+  update,
+  findById,
+  updateStatus,
+  updateAudit
+}

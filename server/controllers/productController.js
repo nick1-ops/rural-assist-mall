@@ -20,6 +20,9 @@ const updateProduct = asyncWrap(async (req, res) => ok(res, productService.updat
 const updateProductStatus = asyncWrap(async (req, res) =>
   ok(res, productService.updateProductStatus(req.params.id, req.body))
 )
+const auditProduct = asyncWrap(async (req, res) =>
+  ok(res, productService.auditProduct(req.params.id, req.body), '审核完成')
+)
 
 module.exports = {
   listCategories,
@@ -29,5 +32,6 @@ module.exports = {
   getAdminProductById,
   createProduct,
   updateProduct,
-  updateProductStatus
+  updateProductStatus,
+  auditProduct
 }

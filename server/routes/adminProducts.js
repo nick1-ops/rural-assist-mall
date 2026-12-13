@@ -13,5 +13,6 @@ router.get('/:id', ...adminOnly, ctrl.getAdminProductById)
 router.post('/', ...adminOnly, ctrl.createProduct)
 router.put('/:id', ...adminOnly, ctrl.updateProduct)
 router.patch('/:id/status', ...adminOnly, ctrl.updateProductStatus)
+router.patch('/:id/audit', ...adminOnly, ctrl.auditProduct)
 
 module.exports = router

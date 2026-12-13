@@ -178,3 +178,83 @@ test('管理端商品列表与详情需要管理员权限，草稿商品详情�
     .set('Authorization', `Bearer ${adminToken}`)
     .expect(404)
 })
+
+test('审核通过后已上架商品对用户可见，驳回后重新隐藏', async () => {
+  const pending = db.prepare('SELECT id FROM product WHERE name = ?').get('待审核商品')
+
+  const approved = await request(app)
+    .patch(`/api/admin/products/${pending.id}/audit`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ auditStatus: 1 })
+    .expect(200)
+  assert.equal(approved.body.data.audit_status, 1)
+
+  const visible = await request(app).get('/api/products?size=50').expect(200)
+  assert.ok(visible.body.data.list.some((item) => item.name === '待审核商品'))
+  await request(app).get(`/api/products/${pending.id}`).expect(200)
+
+  const rejected = await request(app)
+    .patch(`/api/admin/products/${pending.id}/audit`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ auditStatus: 2 })
+    .expect(200)
+  assert.equal(rejected.body.data.audit_status, 2)
+
+  const hidden = await request(app).get('/api/products?size=50').expect(200)
+  assert.ok(!hidden.body.data.list.some((item) => item.name === '待审核商品'))
+  await request(app).get(`/api/products/${pending.id}`).expect(404)
+})
+
+test('审核接口校验入参、权限与商品存在性', async () => {
+  const pending = db.prepare('SELECT id FROM product WHERE name = ?').get('待审核商品')
+
+  await request(app)
+    .patch(`/api/admin/products/${pending.id}/audit`)
+    .send({ auditStatus: 1 })
+    .expect(401)
+
+  const forbidden = await request(app)
+    .patch(`/api/admin/products/${pending.id}/audit`)
+    .set('Authorization', `Bearer ${userToken}`)
+    .send({ auditStatus: 1 })
+    .expect(403)
+  assert.equal(forbidden.body.code, 1005)
+
+  const invalid = await request(app)
+    .patch(`/api/admin/products/${pending.id}/audit`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ auditStatus: 0 })
+    .expect(400)
+  assert.equal(invalid.body.code, 400)
+
+  await request(app)
+    .patch('/api/admin/products/999999/audit')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ auditStatus: 1 })
+    .expect(404)
+})
+
+test('编辑商品不会把已通过的审核状态打回待审', async () => {
+  const product = db.prepare('SELECT id FROM product WHERE name = ?').get('红苹果')
+  const detail = await request(app)
+    .get(`/api/admin/products/${product.id}`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .expect(200)
+  const source = detail.body.data
+  const updated = await request(app)
+    .put(`/api/admin/products/${product.id}`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      supplier_id: source.supplier_id,
+      category_id: source.category_id,
+      name: source.name,
+      price: source.price,
+      stock: source.stock,
+      origin: source.origin,
+      images: source.images.map((image) => image.image_url)
+    })
+    .expect(200)
+  assert.equal(updated.body.data.audit_status, 1)
+  assert.equal(db.prepare('SELECT audit_status FROM product WHERE id = ?').get(product.id).audit_status, 1)
+  await request(app).get(`/api/products/${product.id}`).expect(200)
+})
