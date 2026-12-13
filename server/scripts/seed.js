@@ -219,10 +219,93 @@ function seedProducts() {
   console.log(`已创建商品 ${count} 条（5 条上架、1 条下架、1 条待审、1 条软删除）`)
 }
 
+// 农户入驻申请：覆盖待审、通过、驳回三种审核状态，便于管理端审核验收
+const DEMO_SUPPLIERS = [
+  {
+    name: '云岭生态农场',
+    contactName: '李建国',
+    contactPhone: '13700001111',
+    province: '云南',
+    city: '曲靖市',
+    district: '会泽县',
+    address: '者海镇新村 12 号',
+    status: 0,
+    remark: ''
+  },
+  {
+    name: '赣南脐橙合作社',
+    contactName: '钟小梅',
+    contactPhone: '13700002222',
+    province: '江西',
+    city: '赣州市',
+    district: '信丰县',
+    address: '安西镇橙园路 8 号',
+    status: 0,
+    remark: ''
+  },
+  {
+    name: '东北稻香米业',
+    contactName: '王海涛',
+    contactPhone: '13700003333',
+    province: '黑龙江',
+    city: '哈尔滨市',
+    district: '五常市',
+    address: '民乐乡稻香村 3 组',
+    status: 1,
+    remark: '资质齐全，已实地核验'
+  },
+  {
+    name: '秦岭蜂场',
+    contactName: '赵春花',
+    contactPhone: '13700004444',
+    province: '陕西',
+    city: '汉中市',
+    district: '留坝县',
+    address: '火烧店镇蜂场',
+    status: 2,
+    remark: '营业执照照片模糊，请重新上传'
+  }
+]
+
+function seedSuppliers() {
+  const total = db.prepare('SELECT COUNT(*) AS c FROM supplier').get().c
+  if (total > 0) {
+    console.log(`农户已存在 ${total} 条，跳过`)
+    return
+  }
+
+  const farmer = userModel.findByUsername('farmer')
+  const userId = farmer ? farmer.id : 2
+  const insert = db.prepare(`
+    INSERT INTO supplier
+      (user_id, name, contact_name, contact_phone, province, city, district, address,
+       license_url, status, audit_remark)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `)
+
+  for (const item of DEMO_SUPPLIERS) {
+    insert.run(
+      userId,
+      item.name,
+      item.contactName,
+      item.contactPhone,
+      item.province,
+      item.city,
+      item.district,
+      item.address,
+      PHOTO(`license-${item.contactPhone}`),
+      item.status,
+      item.remark
+    )
+  }
+  console.log(`已创建农户 ${DEMO_SUPPLIERS.length} 条（2 待审、1 通过、1 驳回）`)
+}
+
 async function seed() {
   seedUsers()
   seedCategories()
   seedProducts()
+  seedSuppliers()
   console.log('演示数据初始化完成')
 }
 
@@ -235,4 +318,4 @@ if (require.main === module) {
     })
 }
 
-module.exports = { seed, DEMO_USERS, DEMO_CATEGORIES, DEMO_PRODUCTS }
+module.exports = { seed, DEMO_USERS, DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_SUPPLIERS }

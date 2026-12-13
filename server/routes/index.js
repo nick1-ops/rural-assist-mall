@@ -17,6 +17,7 @@ router.use('/users', require('./users'))
 router.use('/categories', require('./categories'))
 router.use('/products', require('./products'))
 router.use('/admin/products', require('./adminProducts'))
+router.use('/admin/suppliers', require('./suppliers'))
 
 // 管理端探活：用于验证“需要管理员角色”的鉴权链路
 router.get('/admin/health', requireAuth, requireRole('ADMIN'), (req, res) =>

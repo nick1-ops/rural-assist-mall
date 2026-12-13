@@ -49,6 +49,9 @@ server/data/
 *.bak
 *.old
 *.swp
+~$*.docx
+~$*.xlsx
+~$*.pptx
 
 # 本地数据库导出
 *.sql.gz
