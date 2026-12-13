@@ -122,7 +122,11 @@ function removeAddress(item) {
 }
 
 function goOrders() {
-	uni.showToast({ title: '订单页下一轮接入', icon: 'none' })
+	if (!token.value) {
+		goLogin()
+		return
+	}
+	uni.navigateTo({ url: '/pages/order/list' })
 }
 
 function goLogin() {
