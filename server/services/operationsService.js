@@ -2,9 +2,11 @@
 // 运营与履约业务层：订单检索、发货事务和公开轮播读取
 const db = require('../db')
 const adminOrderModel = require('../models/adminOrderModel')
+const orderItemModel = require('../models/orderItemModel')
+const supplierModel = require('../models/supplierModel')
 const shipmentModel = require('../models/shipmentModel')
 const bannerModel = require('../models/bannerModel')
-const { badRequest, notFound, conflict, BIZ } = require('../utils/errors')
+const { badRequest, notFound, conflict, forbidden, BIZ } = require('../utils/errors')
 const { maskName } = require('../utils/mask')
 
 function parsePage(value, fallback) {
@@ -57,7 +59,63 @@ function validateShipment(input = {}) {
 function shipOrder(id, input) {
   const orderId = Number(id)
   if (!Number.isInteger(orderId) || orderId <= 0) throw notFound('订单不存在')
+  return doShip(orderId, validateShipment(input))
+}
+
+// 农户侧：先确认“这个账号有没有已通过审核的农户主体”，再按订单明细判断归属
+function supplierIdsOf(user) {
+  const ids = supplierModel.listIdsByUserId(user && user.id)
+  if (!ids.length) throw forbidden('当前账号名下没有可履约的农户主体，暂不能使用农户工作台')
+  return ids
+}
+
+function listSupplierOrders(user, query = {}) {
+  const supplierIds = supplierIdsOf(user)
+  const page = parsePage(query.page, 1)
+  const size = Math.min(parsePage(query.size, 10), 50)
+  let status = null
+  if (query.status !== undefined && query.status !== '') {
+    status = Number(query.status)
+    if (!Number.isInteger(status) || status < 0 || status > 5) throw badRequest('订单状态参数有误')
+  }
+  const result = adminOrderModel.listBySupplierIds({
+    supplierIds,
+    status,
+    limit: size,
+    offset: (page - 1) * size
+  })
+  const list = result.rows.map((row) => {
+    const address = JSON.parse(row.address_snapshot)
+    return {
+      id: row.id,
+      order_no: row.order_no,
+      receiver: maskName(address.receiver),
+      total_amount: row.total_amount,
+      pay_amount: row.pay_amount,
+      status: row.status,
+      create_time: row.create_time
+    }
+  })
+  return { list, total: result.total, page, size }
+}
+
+function shipOrderBySupplier(user, id, input) {
+  const orderId = Number(id)
+  if (!Number.isInteger(orderId) || orderId <= 0) throw notFound('订单不存在')
+  const supplierIds = supplierIdsOf(user)
   const values = validateShipment(input)
+  const order = adminOrderModel.findById(orderId)
+  if (!order) throw notFound('订单不存在')
+  // 归属校验：明细里每一件商品都必须属于本人农户主体，混单不允许单方发货
+  const items = orderItemModel.listByOrderId(orderId)
+  if (!items.length) throw notFound('订单不存在')
+  const foreign = items.some((item) => !supplierIds.includes(item.supplier_id))
+  if (foreign) throw forbidden('该订单包含其他农户的商品，请联系平台统一发货')
+  return doShip(orderId, values)
+}
+
+// 管理端和农户端共用的发货事务：状态必须为 1（已付款待发货）
+function doShip(orderId, values) {
   db.exec('BEGIN')
   try {
     const order = adminOrderModel.findById(orderId)
@@ -81,4 +139,10 @@ function listBanners() {
   return bannerModel.listActive()
 }
 
-module.exports = { listAdminOrders, shipOrder, listBanners }
+module.exports = {
+  listAdminOrders,
+  shipOrder,
+  listSupplierOrders,
+  shipOrderBySupplier,
+  listBanners
+}

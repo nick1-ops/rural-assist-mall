@@ -21,6 +21,7 @@ router.use('/products', require('./products'))
 router.use('/admin/products', require('./adminProducts'))
 router.use('/admin/suppliers', require('./suppliers'))
 router.use('/admin/orders', require('./adminOrders'))
+router.use('/supplier/orders', require('./supplierOrders'))
 router.use('/banners', require('./banners'))
 router.use('/upload', require('./upload'))
 
