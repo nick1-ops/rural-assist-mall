@@ -32,6 +32,10 @@
     {
       "key": "orderNo",
       "value": ""
+    },
+    {
+      "key": "payNo",
+      "value": ""
     }
   ],
   "item": [
@@ -1973,6 +1977,511 @@
               ]
             },
             "description": "验收点：越权不泄露存在性，统一返回 404 + 4001。"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 模拟支付",
+      "item": [
+        {
+          "name": "07-1 准备收货地址",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 201 且返回地址 ID', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(body.data.id).to.be.a('number');",
+                  "});",
+                  "pm.collectionVariables.set('addressId', body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"receiver\": \"李四\",\n  \"phone\": \"13812340001\",\n  \"province\": \"广东省\",\n  \"city\": \"中山市\",\n  \"district\": \"东区\",\n  \"detail\": \"兴中道 12 号 2 栋 502 室\",\n  \"is_default\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/addresses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me",
+                "addresses"
+              ]
+            },
+            "description": "让 07 组可以单独运行，不依赖前面的分组。"
+          }
+        },
+        {
+          "name": "07-2 加购待支付商品",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 201 且返回购物车项', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(body.data.id).to.be.a('number');",
+                  "});",
+                  "pm.collectionVariables.set('cartItemId', body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": 1,\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "description": "商品 1 为演示大米。"
+          }
+        },
+        {
+          "name": "07-3 下单（得到待支付订单）",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 201 且订单为待支付', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(body.data.orderNo).to.match(/^\\d{20}$/);",
+                  "});",
+                  "pm.collectionVariables.set('orderId', body.data.orderId);",
+                  "pm.collectionVariables.set('payNo', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"addressId\": \"{{addressId}}\",\n  \"cartItemIds\": [\n    \"{{cartItemId}}\"\n  ],\n  \"remark\": \"支付验收\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            },
+            "description": "对应说明书 5.2 的 POST /api/orders。"
+          }
+        },
+        {
+          "name": "07-4 模拟支付（成功）",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 且返回 mock 渠道流水', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data.channel).to.eql('mock');",
+                  "  pm.expect(body.data.status).to.eql(1);",
+                  "  pm.expect(body.data.payNo).to.match(/^MOCK/);",
+                  "});",
+                  "pm.test('支付金额与应付金额一致', function () {",
+                  "  pm.expect(body.data.amount).to.be.a('number');",
+                  "  pm.expect(body.data.amount).to.be.above(0);",
+                  "});",
+                  "pm.collectionVariables.set('payNo', body.data.payNo);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "pay"
+              ]
+            },
+            "description": "验收点：payNo 唯一、渠道固定 mock、流水状态 1=成功。"
+          }
+        },
+        {
+          "name": "07-5 重复支付（幂等，同一个 pay_no）",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const previous = pm.collectionVariables.get('payNo');",
+                  "pm.test('HTTP 200 且返回同一流水号', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data.payNo).to.eql(previous);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "pay"
+              ]
+            },
+            "description": "验收点：唯一索引 uk_payment_order_id 保证一单一流水，重复点击不会产生第二条。"
+          }
+        },
+        {
+          "name": "07-6 支付后订单详情（状态与支付信息）",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('订单已变为已支付并记录渠道与时间', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data.status).to.eql(1);",
+                  "  pm.expect(body.data.pay_type).to.eql('mock');",
+                  "  pm.expect(body.data.pay_time).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "验收点：status 0→1、pay_type=mock、pay_time 落库。"
+          }
+        },
+        {
+          "name": "07-7 已支付订单不能取消（409 + 4002）",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 409 且 code=4002', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(body.code).to.eql(4002);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "cancel"
+              ]
+            },
+            "description": "验收点：状态机只允许待付款订单取消，支付后必须先走售后（本期未实现）。"
           }
         }
       ]

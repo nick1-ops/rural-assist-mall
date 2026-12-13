@@ -37,4 +37,9 @@ const setReceived = (id, userId) =>
     update_time = datetime('now', 'localtime') WHERE id = ? AND user_id = ? AND deleted = 0 AND status = 2`)
     .run(id, userId)
 
-module.exports = { createOrder, listByUserId, findByIdAndUserId, setCancelled, setReceived }
+const markPaid = (id, userId, payType) =>
+  db.prepare(`UPDATE order_info SET status = 1, pay_type = ?, pay_time = datetime('now', 'localtime'),
+    update_time = datetime('now', 'localtime') WHERE id = ? AND user_id = ? AND deleted = 0 AND status = 0`)
+    .run(payType, id, userId)
+
+module.exports = { createOrder, listByUserId, findByIdAndUserId, setCancelled, setReceived, markPaid }

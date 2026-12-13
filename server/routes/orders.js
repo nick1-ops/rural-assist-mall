@@ -3,11 +3,13 @@
 const express = require('express')
 const { requireAuth } = require('../middlewares/auth')
 const ctrl = require('../controllers/orderController')
+const paymentCtrl = require('../controllers/paymentController')
 
 const router = express.Router()
 
 router.use(requireAuth)
 router.post('/', ctrl.createOrder)
+router.post('/:id/pay', paymentCtrl.payOrder)
 router.get('/', ctrl.listOrders)
 router.get('/:id', ctrl.getOrderById)
 router.post('/:id/cancel', ctrl.cancelOrder)
