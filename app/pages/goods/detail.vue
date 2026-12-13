@@ -1,0 +1,229 @@
+<template>
+	<view class="page" v-if="goods.id">
+		<swiper class="gallery" indicator-dots circular>
+			<swiper-item v-for="(url, index) in gallery" :key="index">
+				<image class="gallery-img" :src="assetUrl(url)" mode="aspectFill" />
+			</swiper-item>
+		</swiper>
+
+		<view class="card">
+			<view class="price-row">
+				<text class="price">¥{{ formatYuan(goods.price) }}</text>
+				<text class="sales">已售 {{ goods.sales || 0 }}</text>
+			</view>
+			<text class="name">{{ goods.name }}</text>
+			<text class="subtitle">{{ goods.subtitle || '' }}</text>
+			<view class="meta">
+				<text class="meta-item">产地：{{ goods.origin || '产地直发' }}</text>
+				<text class="meta-item">库存：{{ goods.stock }}</text>
+			</view>
+		</view>
+
+		<view class="card">
+			<view class="card-title">商品详情</view>
+			<text class="detail">{{ goods.detail || '暂无详情' }}</text>
+			<view class="ai-note">本页配图由 AI 生成或来自演示素材，仅用于课程展示</view>
+		</view>
+
+		<view class="action-bar">
+			<view class="action-icon" @click="goCart">
+				<text class="icon-text">购物车</text>
+			</view>
+			<button class="btn btn-plain" :disabled="goods.stock === 0" @click="addToCart(false)">加入购物车</button>
+			<button class="btn btn-primary" :disabled="goods.stock === 0" @click="addToCart(true)">立即购买</button>
+		</view>
+	</view>
+	<view v-else class="tip">加载中…</view>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import { get, post, assetUrl } from '@/utils/request'
+
+const goods = ref({})
+const quantity = 1
+
+const gallery = computed(() => {
+	const urls = [goods.value.main_image, ...(goods.value.images || []).map((item) => item.image_url)]
+	return urls.filter(Boolean)
+})
+
+function formatYuan(value) {
+	const amount = Number(value)
+	return Number.isFinite(amount) ? amount.toFixed(2) : '0.00'
+}
+
+function ensureLogin() {
+	const token = uni.getStorageSync('token')
+	if (token) return true
+	uni.navigateTo({ url: '/pages/login/login' })
+	return false
+}
+
+async function load(id) {
+	try {
+		goods.value = await get(`/products/${id}`, {}, { loading: false })
+	} catch (error) {
+		uni.showToast({ title: '商品不存在或已下架', icon: 'none' })
+	}
+}
+
+async function addToCart(buyNow) {
+	if (!ensureLogin()) return
+	try {
+		await post('/cart/items', { product_id: goods.value.id, quantity })
+		if (buyNow) {
+			uni.switchTab({ url: '/pages/cart/cart' })
+		} else {
+			uni.showToast({ title: '已加入购物车', icon: 'success' })
+		}
+	} catch (error) {
+		// 库存不足等提示已统一处理
+	}
+}
+
+function goCart() {
+	uni.switchTab({ url: '/pages/cart/cart' })
+}
+
+onLoad((options = {}) => {
+	if (!options.id) {
+		uni.showToast({ title: '缺少商品参数', icon: 'none' })
+		return
+	}
+	load(options.id)
+})
+</script>
+
+<style scoped>
+.page {
+	min-height: 100vh;
+	padding-bottom: 140rpx;
+	background: #f6f7f9;
+}
+
+.gallery {
+	height: 640rpx;
+	background: #ffffff;
+}
+
+.gallery-img {
+	width: 100%;
+	height: 640rpx;
+}
+
+.card {
+	margin: 16rpx 24rpx;
+	padding: 24rpx;
+	background: #ffffff;
+	border-radius: 16rpx;
+}
+
+.price-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+}
+
+.price {
+	font-size: 44rpx;
+	font-weight: 600;
+	color: #e54d42;
+}
+
+.sales {
+	font-size: 22rpx;
+	color: #8a8f99;
+}
+
+.name {
+	display: block;
+	margin-top: 12rpx;
+	font-size: 32rpx;
+	font-weight: 600;
+	color: #1f2329;
+}
+
+.subtitle {
+	display: block;
+	margin-top: 8rpx;
+	font-size: 24rpx;
+	color: #8a8f99;
+}
+
+.meta {
+	display: flex;
+	gap: 24rpx;
+	margin-top: 16rpx;
+	font-size: 24rpx;
+	color: #4e5969;
+}
+
+.card-title {
+	font-size: 28rpx;
+	font-weight: 600;
+	color: #1f2329;
+	margin-bottom: 12rpx;
+}
+
+.detail {
+	font-size: 26rpx;
+	line-height: 1.7;
+	color: #4e5969;
+}
+
+.ai-note {
+	margin-top: 20rpx;
+	padding-top: 16rpx;
+	font-size: 22rpx;
+	color: #8a8f99;
+	border-top: 1rpx solid #f0f1f3;
+}
+
+.action-bar {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	align-items: center;
+	gap: 16rpx;
+	padding: 16rpx 24rpx;
+	background: #ffffff;
+	box-shadow: 0 -2rpx 12rpx rgba(0, 0, 0, 0.06);
+}
+
+.action-icon {
+	width: 96rpx;
+	text-align: center;
+	font-size: 22rpx;
+	color: #4e5969;
+}
+
+.btn {
+	flex: 1;
+	height: 76rpx;
+	line-height: 76rpx;
+	margin: 0;
+	font-size: 28rpx;
+	border-radius: 38rpx;
+}
+
+.btn-plain {
+	color: #2e7d32;
+	background: #e8f5e9;
+}
+
+.btn-primary {
+	color: #ffffff;
+	background: #2e7d32;
+}
+
+.tip {
+	padding: 120rpx 0;
+	text-align: center;
+	font-size: 24rpx;
+	color: #8a8f99;
+}
+</style>
