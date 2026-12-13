@@ -8,6 +8,14 @@ function notFoundHandler(req, res, next) {
 
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
+  // 请求体解析失败属于客户端问题，不能落成 500，也不能把解析器原文回显给前端
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ code: 400, message: '请求体不是合法的 JSON', data: null })
+  }
+  if (err.type === 'entity.too.large') {
+    return res.status(400).json({ code: 400, message: '请求体过大', data: null })
+  }
+
   const known = err instanceof ApiError
   const status = known ? err.status : 500
   const code = known ? err.code : 5000

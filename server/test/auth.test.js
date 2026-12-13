@@ -104,6 +104,17 @@ test('被篡改的令牌返回 401', async () => {
   assert.equal(res.body.code, 1004)
 })
 
+test('非法 JSON 请求体返回 400 且不回显解析器原文', async () => {
+  const response = await request(app)
+    .post('/api/auth/login')
+    .set('Content-Type', 'application/json')
+    .send('{bad json')
+    .expect(400)
+  assert.equal(response.body.code, 400)
+  assert.equal(response.body.message, '请求体不是合法的 JSON')
+  assert.ok(!JSON.stringify(response.body).includes('Unexpected'))
+})
+
 test('不存在的接口返回 404 且为统一结构', async () => {
   const res = await request(app).get('/api/not-exist').expect(404)
   assert.deepEqual(res.body, { code: 404, message: '接口不存在', data: null })
