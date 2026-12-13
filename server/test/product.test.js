@@ -1,0 +1,129 @@
+'use strict'
+// 分类与商品接口测试：使用内存 SQLite，不影响本地数据
+process.env.NODE_ENV = 'test'
+process.env.DB_FILE = ':memory:'
+process.env.JWT_SECRET = 'test-secret'
+process.env.RATE_LIMIT_MAX = '1000'
+process.env.RATE_LIMIT_LOGIN_MAX = '1000'
+
+const test = require('node:test')
+const assert = require('node:assert')
+const request = require('supertest')
+
+const app = require('../app')
+const db = require('../db')
+const { seed } = require('../scripts/seed')
+
+let adminToken = ''
+let userToken = ''
+let categoryId = 0
+let childCategoryId = 0
+
+test.before(async () => {
+  await seed()
+  const category = db.prepare('INSERT INTO category (name, sort) VALUES (?, ?)').run('生鲜果蔬', 1)
+  categoryId = Number(category.lastInsertRowid)
+  const child = db.prepare('INSERT INTO category (parent_id, name, sort) VALUES (?, ?, ?)').run(categoryId, '水果', 1)
+  childCategoryId = Number(child.lastInsertRowid)
+  db.prepare('INSERT INTO category (name, status) VALUES (?, ?)').run('停用分类', 0)
+
+  const insert = db.prepare(`INSERT INTO product
+    (supplier_id, category_id, name, price, stock, status, audit_status, origin)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+  insert.run(1, childCategoryId, '红苹果', 12.5, 20, 1, 1, '山东烟台')
+  insert.run(1, childCategoryId, '青苹果', 10, 15, 1, 1, '陕西洛川')
+  insert.run(1, childCategoryId, '甜玉米', 6, 30, 1, 1, '吉林')
+  insert.run(1, childCategoryId, '已下架商品', 8, 10, 0, 1, '河北')
+  insert.run(1, childCategoryId, '待审核商品', 9, 10, 1, 0, '河南')
+  const product = db.prepare('SELECT id FROM product WHERE name = ?').get('红苹果')
+  db.prepare('INSERT INTO product_image (product_id, image_url, sort) VALUES (?, ?, ?)')
+    .run(product.id, '/images/apple-detail.jpg', 0)
+
+  const admin = await request(app).post('/api/auth/login').send({ username: 'admin', password: '123456' })
+  const user = await request(app).post('/api/auth/login').send({ username: 'farmer', password: '123456' })
+  adminToken = admin.body.data.token
+  userToken = user.body.data.token
+})
+
+test('分类接口返回启用分类树且包含子分类', async () => {
+  const res = await request(app).get('/api/categories').expect(200)
+  const root = res.body.data.find((item) => item.id === categoryId)
+  assert.ok(root)
+  assert.equal(root.children[0].id, childCategoryId)
+  assert.ok(!JSON.stringify(res.body).includes('停用分类'))
+})
+
+test('商品列表分页正确且关键词筛选生效', async () => {
+  const page = await request(app).get('/api/products?keyword=%E8%8B%B9%E6%9E%9C&page=1&size=1').expect(200)
+  assert.equal(page.body.data.total, 2)
+  assert.equal(page.body.data.page, 1)
+  assert.equal(page.body.data.size, 1)
+  assert.equal(page.body.data.list.length, 1)
+  assert.match(page.body.data.list[0].name, /苹果/)
+
+  const filtered = await request(app).get('/api/products?keyword=%E7%94%9C%E7%8E%89%E7%B1%B3').expect(200)
+  assert.equal(filtered.body.data.total, 1)
+  assert.equal(filtered.body.data.list[0].name, '甜玉米')
+})
+
+test('下架、待审核和软删除商品不会出现在公开列表', async () => {
+  const deleted = db.prepare('INSERT INTO product (supplier_id, category_id, name, price, stock, status, audit_status, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+  deleted.run(1, childCategoryId, '已删除商品', 5, 1, 1, 1, 1)
+  const res = await request(app).get('/api/products').expect(200)
+  const names = res.body.data.list.map((item) => item.name)
+  assert.ok(!names.includes('已下架商品'))
+  assert.ok(!names.includes('待审核商品'))
+  assert.ok(!names.includes('已删除商品'))
+})
+
+test('商品详情返回产地和图集，未上架商品返回 404', async () => {
+  const product = db.prepare('SELECT id FROM product WHERE name = ?').get('红苹果')
+  const detail = await request(app).get(`/api/products/${product.id}`).expect(200)
+  assert.equal(detail.body.data.origin, '山东烟台')
+  assert.equal(detail.body.data.images[0].image_url, '/images/apple-detail.jpg')
+
+  const hidden = db.prepare('SELECT id FROM product WHERE name = ?').get('已下架商品')
+  await request(app).get(`/api/products/${hidden.id}`).expect(404)
+})
+
+test('未登录和普通用户不能新增商品', async () => {
+  await request(app).post('/api/admin/products').send({}).expect(401)
+  const forbidden = await request(app)
+    .post('/api/admin/products')
+    .set('Authorization', `Bearer ${userToken}`)
+    .send({})
+    .expect(403)
+  assert.equal(forbidden.body.code, 1005)
+})
+
+test('管理员新增商品返回 201，初始待审核且销量不可提交', async () => {
+  const res = await request(app)
+    .post('/api/admin/products')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      supplier_id: 1,
+      category_id: childCategoryId,
+      name: '新鲜草莓',
+      price: 18.8,
+      stock: 12,
+      origin: '辽宁丹东',
+      images: ['/images/strawberry.jpg']
+    })
+    .expect(201)
+
+  assert.equal(res.body.data.audit_status, 0)
+  const created = db.prepare('SELECT status, audit_status, sales FROM product WHERE id = ?').get(res.body.data.id)
+  assert.deepEqual({ ...created }, { status: 0, audit_status: 0, sales: 0 })
+
+  const invalid = await request(app)
+    .post('/api/admin/products')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ supplier_id: 1, category_id: childCategoryId, name: '不合规商品', price: 10, stock: 0, sales: 99 })
+    .expect(400)
+  assert.equal(invalid.body.code, 400)
+})
+
+test('商品列表分页 size 最大为 50', async () => {
+  const res = await request(app).get('/api/products?size=999').expect(200)
+  assert.equal(res.body.data.size, 50)
+})

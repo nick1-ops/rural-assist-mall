@@ -6,6 +6,7 @@ const config = require('./config')
 const apiRouter = require('./routes')
 const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler')
 const { createRateLimiter } = require('./middlewares/rateLimit')
+const { ok } = require('./utils/response')
 
 const app = express()
 
@@ -27,6 +28,21 @@ if (config.env !== 'test') {
     next()
   })
 }
+
+// 根路径说明：演示时直接打开 localhost:3000 不至于看到 404
+app.get('/', (req, res) =>
+  ok(
+    res,
+    {
+      service: 'final-server',
+      name: '乡村振兴助农商城 后端接口',
+      apiPrefix: '/api',
+      entry: '/api/health',
+      docs: 'docs/需求与设计说明书.docx'
+    },
+    '服务运行中'
+  )
+)
 
 // 全局限流：按 IP，默认每分钟 120 次
 app.use(

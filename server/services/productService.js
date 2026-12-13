@@ -1,0 +1,150 @@
+'use strict'
+// 分类与商品业务层：公开筛选、管理校验及图集事务
+const db = require('../db')
+const categoryModel = require('../models/categoryModel')
+const productModel = require('../models/productModel')
+const productImageModel = require('../models/productImageModel')
+const { badRequest, notFound } = require('../utils/errors')
+
+const SORTS = new Set(['price_asc', 'price_desc', 'new'])
+const REQUIRED_FIELDS = ['supplier_id', 'category_id', 'name', 'price', 'stock']
+
+function listCategories() {
+  const rows = categoryModel.listActive()
+  const nodes = new Map(rows.map((row) => [row.id, { ...row, children: [] }]))
+  const roots = []
+  for (const node of nodes.values()) {
+    const parent = nodes.get(node.parent_id)
+    if (parent) parent.children.push(node)
+    else if (node.parent_id === null) roots.push(node)
+  }
+  return roots
+}
+
+function parsePage(value, fallback) {
+  const parsed = Number.parseInt(value, 10)
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
+}
+
+function listProducts(query = {}) {
+  const page = parsePage(query.page, 1)
+  const size = Math.min(parsePage(query.size, 10), 50)
+  const categoryId = query.categoryId === undefined ? 0 : Number(query.categoryId)
+  if (!Number.isInteger(categoryId) || categoryId < 0) throw badRequest('分类参数有误')
+  const sort = query.sort || 'new'
+  if (!SORTS.has(sort)) throw badRequest('排序方式有误')
+  const result = productModel.listPublic({
+    keyword: typeof query.keyword === 'string' ? query.keyword.trim() : '',
+    categoryId,
+    limit: size,
+    offset: (page - 1) * size,
+    sort
+  })
+  return { ...result, page, size }
+}
+
+function getProductById(id) {
+  const productId = Number(id)
+  if (!Number.isInteger(productId) || productId <= 0) throw notFound('商品不存在')
+  const product = productModel.findPublicById(productId)
+  if (!product) throw notFound('商品不存在')
+  return { ...product, images: productImageModel.listByProductId(productId), supplier_name: null }
+}
+
+function normalizeProduct(input, updating = false) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw badRequest('商品参数有误')
+  if ('sales' in input) throw badRequest('销量由订单系统维护')
+  for (const field of REQUIRED_FIELDS) {
+    if (!(field in input)) throw badRequest(`缺少必填字段：${field}`)
+  }
+  const supplierId = Number(input.supplier_id)
+  const categoryId = Number(input.category_id)
+  const price = Number(input.price)
+  const stock = Number(input.stock)
+  if (!Number.isInteger(supplierId) || supplierId <= 0 || !Number.isInteger(categoryId) || categoryId <= 0) {
+    throw badRequest('农户或分类参数有误')
+  }
+  if (!Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
+    throw badRequest('价格必须大于 0，库存必须为非负整数')
+  }
+  if (typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 150) {
+    throw badRequest('商品名称长度须为 1—150 位')
+  }
+  const images = input.images === undefined ? [] : input.images
+  if (!Array.isArray(images) || images.some((url) => typeof url !== 'string' || !url.trim() || url.length > 500)) {
+    throw badRequest('商品图集参数有误')
+  }
+  const auditStatus = updating && input.audit_status !== undefined ? Number(input.audit_status) : 0
+  if (![0, 1, 2].includes(auditStatus)) throw badRequest('审核状态参数有误')
+  return {
+    supplierId,
+    categoryId,
+    name: input.name.trim(),
+    subtitle: optionalText(input.subtitle, 255),
+    mainImage: optionalText(input.main_image, 500),
+    detail: optionalText(input.detail, 20000),
+    origin: optionalText(input.origin, 255),
+    price: Math.round(price * 100) / 100,
+    stock,
+    auditStatus,
+    images
+  }
+}
+
+function optionalText(value, maxLength) {
+  if (value === undefined || value === null || value === '') return null
+  if (typeof value !== 'string' || value.length > maxLength) throw badRequest('商品字段长度超出限制')
+  return value
+}
+
+function replaceImages(productId, images) {
+  productImageModel.removeByProductId(productId)
+  images.forEach((imageUrl, index) => productImageModel.create({ productId, imageUrl: imageUrl.trim(), sort: index }))
+}
+
+function createProduct(input) {
+  const values = normalizeProduct(input)
+  db.exec('BEGIN')
+  try {
+    const productId = productModel.create(values)
+    replaceImages(productId, values.images)
+    db.exec('COMMIT')
+    return { id: productId, audit_status: 0 }
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
+
+function updateProduct(id, input) {
+  const productId = parseProductId(id)
+  const current = productModel.findById(productId)
+  if (!current) throw notFound('商品不存在')
+  const values = normalizeProduct(input, true)
+  db.exec('BEGIN')
+  try {
+    productModel.update(productId, values)
+    replaceImages(productId, values.images)
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+  return { id: productId, audit_status: values.auditStatus }
+}
+
+function parseProductId(id) {
+  const productId = Number(id)
+  if (!Number.isInteger(productId) || productId <= 0) throw notFound('商品不存在')
+  return productId
+}
+
+function updateProductStatus(id, input) {
+  const productId = parseProductId(id)
+  if (!input || ![0, 1].includes(input.status)) throw badRequest('商品状态只能为 0 或 1')
+  if (!productModel.findById(productId)) throw notFound('商品不存在')
+  productModel.updateStatus(productId, input.status)
+  return { id: productId, status: input.status }
+}
+
+module.exports = { listCategories, listProducts, getProductById, createProduct, updateProduct, updateProductStatus }
