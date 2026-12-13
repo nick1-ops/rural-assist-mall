@@ -2485,6 +2485,761 @@
           }
         }
       ]
+    },
+    {
+      "name": "08 发货与履约",
+      "item": [
+        {
+          "name": "08-1 管理员订单列表（按已支付筛选）",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 且返回已支付订单', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data.list).to.be.an('array');",
+                  "  pm.expect(body.data.total).to.be.at.least(1);",
+                  "});",
+                  "pm.test('列表中收货人已脱敏', function () {",
+                  "  body.data.list.forEach((o) => pm.expect(o.receiver).to.match(/\\*/));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/orders?status=1&page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "1"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "本组依赖 07 组留下的已支付订单，请放在 07 之后运行。"
+          }
+        },
+        {
+          "name": "08-2 管理员发货（写物流单）",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 且订单转为已发货', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data.status).to.eql(2);",
+                  "  pm.expect(body.data.trackingNo).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyCode\": \"SF\",\n  \"companyName\": \"顺丰速运\",\n  \"trackingNo\": \"SF{{$timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/orders/{{orderId}}/ship",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{orderId}}",
+                "ship"
+              ]
+            },
+            "description": "验收点：订单 1→2、shipment 同事务写入、运单号唯一。"
+          }
+        },
+        {
+          "name": "08-3 重复发货（409 + 4002）",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 409 且 code=4002', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(body.code).to.eql(4002);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyCode\": \"YT\",\n  \"companyName\": \"圆通速递\",\n  \"trackingNo\": \"YT0001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/orders/{{orderId}}/ship",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{orderId}}",
+                "ship"
+              ]
+            },
+            "description": "验收点：只有已支付订单能发货，重复发货被状态机挡住。"
+          }
+        },
+        {
+          "name": "08-4 用户订单详情含物流",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('userToken')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('userToken', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('详情返回订单、明细与物流', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data.shipment).to.not.be.null;",
+                  "  pm.expect(body.data.shipment.company_name).to.eql('顺丰速运');",
+                  "  pm.expect(body.data.shipment.status).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "对应说明书表 21：订单详情包含订单、明细、物流。"
+          }
+        },
+        {
+          "name": "08-5 用户确认收货（订单与物流同事务）",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 且订单已完成', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data.status).to.eql(3);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/receive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "receive"
+              ]
+            },
+            "description": "验收点：订单 2→3 落 receive_time，shipment 同步置为已签收。"
+          }
+        },
+        {
+          "name": "08-6 再次确认收货（409 + 4002）",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 409 且 code=4002', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(body.code).to.eql(4002);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/receive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "receive"
+              ]
+            },
+            "description": "验收点：状态机不可回退，重复收货被拒绝。"
+          }
+        },
+        {
+          "name": "08-7 按已完成状态筛选订单",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('筛出的订单均为已完成', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data.list.length).to.be.at.least(1);",
+                  "  body.data.list.forEach((o) => pm.expect(o.status).to.eql(3));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/orders?status=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "3"
+                }
+              ]
+            },
+            "description": "验收点：管理端按状态筛选可用，size 上限 50。"
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 上传与轮播",
+      "item": [
+        {
+          "name": "09-1 公开轮播图（未登录可访问）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 且返回启用中的轮播', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  body.data.forEach((b) => {",
+                  "    pm.expect(b.status).to.eql(1);",
+                  "    pm.expect(b.image).to.be.a('string');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/banners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "banners"
+              ]
+            },
+            "description": "演示数据里有 3 条启用轮播；停用项不会下发。"
+          }
+        },
+        {
+          "name": "09-2 管理员非 multipart 上传（400）",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('token')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'admin', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('token', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400 且提示必须是 multipart', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(body.message).to.include('multipart');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file\": \"base64-not-accepted\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "upload"
+              ]
+            },
+            "description": "真实文件上传见 npm test 的 upload.test.js，这里只验协议拒绝路径。"
+          }
+        },
+        {
+          "name": "09-3 普通用户上传（403 + 1005）",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "if (!pm.collectionVariables.get('userToken')) {",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'farmer', password: '123456' }) }",
+                  "  }, function (err, res) {",
+                  "    if (!err && res.code === 200) { pm.collectionVariables.set('userToken', res.json().data.token); }",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 403 且 code=1005', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(body.code).to.eql(1005);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "upload"
+              ]
+            },
+            "description": "验收点：上传仅管理员可用，鉴权在解析文件之前。"
+          }
+        },
+        {
+          "name": "09-4 未登录上传（401 + 1004）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 401 且 code=1004', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(body.code).to.eql(1004);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "upload"
+              ]
+            },
+            "description": "验收点：未携带令牌直接拒绝。"
+          }
+        }
+      ]
     }
   ]
 }

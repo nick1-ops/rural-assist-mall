@@ -40,11 +40,37 @@
 | 方法 | 路径 | 说明 | 权限 |
 | --- | --- | --- | --- |
 | GET | `/api/health` | 健康检查 | 公开 |
+| POST | `/api/auth/register` | 注册，用户名与手机号唯一 | 公开 |
 | POST | `/api/auth/login` | 登录，返回令牌与用户信息 | 公开 |
 | GET | `/api/users/me` | 当前用户资料（手机号脱敏） | 登录 |
+| PUT | `/api/users/me` | 修改昵称、头像 | 登录 |
+| GET | `/api/users/me/addresses` | 收货地址列表（姓名手机号脱敏，门牌明文） | 登录 |
+| POST | `/api/users/me/addresses` | 新增收货地址 | 登录 |
+| PUT | `/api/users/me/addresses/:id` | 修改本人地址，回填 `phoneFull` | 登录 |
+| DELETE | `/api/users/me/addresses/:id` | 删除本人地址（软删除） | 登录 |
+| GET | `/api/categories` | 分类树 | 公开 |
+| GET | `/api/products` | 商品列表，支持关键词、分类、排序、分页 | 公开 |
+| GET | `/api/products/:id` | 商品详情，含图集 | 公开 |
+| POST | `/api/admin/products` | 新增商品，初始待审核 | 管理员 |
+| GET | `/api/admin/suppliers` | 农户列表与审核状态 | 管理员 |
+| PATCH | `/api/admin/suppliers/:id/audit` | 审核农户资质 | 管理员 |
+| GET | `/api/cart` | 购物车列表与金额汇总 | 登录 |
+| POST | `/api/cart/items` | 加入购物车，同商品累加 | 登录 |
+| PATCH | `/api/cart/items/:id` | 修改数量或勾选状态 | 登录 |
+| DELETE | `/api/cart/items/:id` | 删除购物车项（物理删除） | 登录 |
+| POST | `/api/orders` | 创建订单，事务内扣库存并写地址快照 | 登录 |
+| GET | `/api/orders` | 本人订单列表，按状态筛选 | 登录 |
+| GET | `/api/orders/:id` | 订单详情，含明细与物流 | 登录 |
+| POST | `/api/orders/:id/pay` | 模拟支付，幂等返回同一流水 | 登录 |
+| POST | `/api/orders/:id/cancel` | 取消待支付订单，回补库存与销量 | 登录 |
+| POST | `/api/orders/:id/receive` | 确认收货，订单与物流同事务 | 登录 |
+| GET | `/api/admin/orders` | 管理端订单列表，支持订单号与收货人搜索 | 管理员 |
+| POST | `/api/admin/orders/:id/ship` | 填写物流并发货 | 管理员 |
+| GET | `/api/banners` | 首页轮播图（仅启用项） | 公开 |
+| POST | `/api/upload` | 上传图片，仅 JPG/PNG/WebP 且不超过 2MB | 管理员 |
 | GET | `/api/admin/health` | 管理端探活，验证角色链路 | 管理员 |
 
-其余接口按 `docs/模块生成提示词.md` 的清单逐模块生成。
+未实现的接口（说明书标注为“否”或本期不做）：`/api/suppliers/apply`、`/api/admin/dashboard`、`/api/articles`、`/api/orders/:id/refunds`、`/api/admin/refunds/:id/audit`、`/api/products/:id/reviews`、`/api/messages`。
 
 ## 启动
 
@@ -52,7 +78,7 @@
 cd server
 npm install
 copy .env.example .env     # 首次
-npm run seed               # 初始化演示账号
+npm run seed               # 初始化演示数据：2 账号、9 分类、8 商品、4 农户、3 轮播
 npm run dev                # 开发模式，改文件自动重启
 ```
 
@@ -64,7 +90,7 @@ npm run dev                # 开发模式，改文件自动重启
 npm test
 ```
 
-当前 11 个用例：健康检查、未登录 401、用户名不存在与密码错误同提示、参数缺失 400、登录签发令牌、手机号脱敏、普通用户 403、管理员 200、令牌篡改 401、404 统一结构、限流 429。
+当前 62 个用例，覆盖健康检查、鉴权与角色、参数校验、限流、脱敏口径、分页上限、订单事务回滚、支付幂等、发货与收货状态机、上传类型与大小校验。Postman 集合 `docs/postman/助农商城-接口自测-v2.postman_collection.json` 共 9 组 47 个请求、65 条断言，`npx newman run` 可复现全绿。
 
 ## 接口约定
 

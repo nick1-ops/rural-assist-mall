@@ -7,6 +7,7 @@ const orderItemModel = require('../models/orderItemModel')
 const orderAddressModel = require('../models/orderAddressModel')
 const orderCartModel = require('../models/orderCartModel')
 const orderProductModel = require('../models/orderProductModel')
+const shipmentModel = require('../models/shipmentModel')
 const { badRequest, notFound, conflict, BIZ } = require('../utils/errors')
 const { maskName, maskPhone } = require('../utils/mask')
 
@@ -116,7 +117,12 @@ function getOrderById(userId, id) {
   const orderId = parseOrderId(id)
   const order = orderModel.findByIdAndUserId(orderId, userId)
   if (!order) throw notFound('订单不存在')
-  return { ...sanitizeOrder(order), items: orderItemModel.listByOrderId(orderId) }
+  // 说明书表 21：订单详情包含订单、明细与物流，未发货时物流为空
+  return {
+    ...sanitizeOrder(order),
+    items: orderItemModel.listByOrderId(orderId),
+    shipment: shipmentModel.findByOrderId(orderId) || null
+  }
 }
 
 function sanitizeOrder(order) {
@@ -161,8 +167,17 @@ function cancelOrder(userId, id) {
 function receiveOrder(userId, id) {
   const { orderId, order } = requireOrderForUser(userId, id)
   if (order.status !== 2) throw conflict('当前订单状态不允许确认收货', BIZ.ORDER_STATUS_INVALID)
-  const result = orderModel.setReceived(orderId, userId)
-  if (Number(result.changes) === 0) throw conflict('当前订单状态不允许确认收货', BIZ.ORDER_STATUS_INVALID)
+  db.exec('BEGIN')
+  try {
+    const result = orderModel.setReceived(orderId, userId)
+    if (Number(result.changes) === 0) throw conflict('当前订单状态不允许确认收货', BIZ.ORDER_STATUS_INVALID)
+    // 订单与物流同事务更新，避免订单已完成但物流仍显示运输中
+    shipmentModel.markReceivedByOrderId(orderId)
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
   return { id: orderId, status: 3 }
 }
 

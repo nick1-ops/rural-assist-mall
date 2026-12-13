@@ -127,6 +127,13 @@ const DEMO_PRODUCTS = [
 
 const PHOTO = (seed) => `https://picsum.photos/seed/${seed}/600/600`
 
+// 首页轮播：横版 5:2，点击跳到对应商品或分类
+const DEMO_BANNERS = [
+  { title: '产地直发 · 当季新米', image: 'https://picsum.photos/seed/banner-rice/1200/480', link: '/pages/product/detail?id=1', sort: 1 },
+  { title: '助农增收 · 一村一品', image: 'https://picsum.photos/seed/banner-village/1200/480', link: '/pages/category/index', sort: 2 },
+  { title: '新客首单 · 产地包邮', image: 'https://picsum.photos/seed/banner-fresh/1200/480', link: '/pages/product/list', sort: 3 }
+]
+
 function seedUsers() {
   const exists = userModel.countAll()
   if (exists > 0) {
@@ -301,6 +308,19 @@ function seedSuppliers() {
   console.log(`已创建农户 ${DEMO_SUPPLIERS.length} 条（2 待审、1 通过、1 驳回）`)
 }
 
+// 首页轮播：标题作为幂等键，重复执行不会产生重复数据
+function seedBanners() {
+  const existing = db.prepare("SELECT title FROM banner WHERE title = ?")
+  const insert = db.prepare('INSERT INTO banner (title, image, link, sort, status) VALUES (?, ?, ?, ?, 1)')
+  let created = 0
+  for (const item of DEMO_BANNERS) {
+    if (existing.get(item.title)) continue
+    insert.run(item.title, item.image, item.link, item.sort)
+    created += 1
+  }
+  if (created) console.log(`已创建轮播图 ${created} 条`)
+}
+
 async function seed({ withDemo = process.env.NODE_ENV !== 'test' } = {}) {
   seedUsers()
   // 业务演示数据只在手动 seed 时写入；测试里只建账号，避免污染用例的期望条数
@@ -308,6 +328,7 @@ async function seed({ withDemo = process.env.NODE_ENV !== 'test' } = {}) {
     seedCategories()
     seedProducts()
     seedSuppliers()
+    seedBanners()
   }
   console.log(`演示数据初始化完成${withDemo ? '' : '（测试环境，仅建账号）'}`)
 }
@@ -321,4 +342,4 @@ if (require.main === module) {
     })
 }
 
-module.exports = { seed, DEMO_USERS, DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_SUPPLIERS }
+module.exports = { seed, DEMO_USERS, DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_SUPPLIERS, DEMO_BANNERS }
