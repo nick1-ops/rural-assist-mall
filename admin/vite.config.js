@@ -20,6 +20,11 @@ export default defineConfig({
       '/uploads': {
         target: 'http://localhost:3000',
         changeOrigin: true
+      },
+      // 商品/轮播素材由后端静态托管，管理端页面里的相对路径同样要代理过去
+      '/assets': {
+        target: 'http://localhost:3000',
+        changeOrigin: true
       }
     }
   },
