@@ -128,6 +128,9 @@ const DEMO_PRODUCTS = [
 // 商品图统一走本地素材目录（docs/prompts.md 有生成记录），由 /assets 静态托管
 const PHOTO = (seed) => `/assets/products/${seed}.webp`
 
+// 农户资质占位图：AIGC 生成的中性证件轮廓，不含任何真实证件信息
+const LICENSE_PLACEHOLDER = '/assets/products/license-placeholder.webp'
+
 // 首页轮播：横版 5:2，点击跳到对应商品或分类
 const DEMO_BANNERS = [
   { title: '产地直发 · 当季新米', image: '/assets/banners/banner-rice.webp', link: '/pages/product/detail?id=1', sort: 1 },
@@ -301,7 +304,7 @@ function seedSuppliers() {
       item.city,
       item.district,
       item.address,
-      PHOTO(`license-${item.contactPhone}`),
+      LICENSE_PLACEHOLDER,
       item.status,
       item.remark
     )
