@@ -2,14 +2,16 @@
 
 《网页前端技术》综合大作业：农产品展示与订购平台。后端一套接口，同时支撑 PC 管理端与 uni-app 移动端。
 
+第三方组件许可证、AIGC 素材来源与字体授权情况见 [docs/开源引用声明.md](docs/开源引用声明.md)；素材逐条登记见 [docs/素材来源与授权清单.docx](docs/素材来源与授权清单.docx)。
+
 ## 目录结构
 
 ```
 final/
-├── server/        后端（Express + MySQL）
+├── server/        后端（Express + SQLite，node:sqlite 内置驱动）
 ├── admin/         PC 管理端（Vue 3 + Element Plus）
 ├── app/           移动端（uni-app，Vue 3）
-├── assets/        AIGC 原始素材库
+├── assets/        AIGC 素材库（WebP，右下角已烧录 AI 生成角标）
 ├── docs/          交付文档（说明书、接口文档、测试报告、素材清单）
 ├── .lingma/rules  两端共用的编码规范（通义灵码读取）
 └── .githooks/     提交信息校验钩子
@@ -19,8 +21,8 @@ final/
 
 | 组件 | 版本 | 说明 |
 | --- | --- | --- |
-| Node.js | 18 LTS 及以上 | 后端与 PC 端 |
-| MySQL | 8.0 | 需支持 JSON 类型与 utf8mb4 |
+| Node.js | 22 LTS 及以上 | 后端使用 node:sqlite，需 22.5 以上版本 |
+| SQLite | 随 Node 内置 | 数据文件 server/data/shop.db，无需单独安装 |
 | HBuilderX | 4.x | 移动端开发与发行 |
 | Git | 2.40 及以上 | 版本管理 |
 

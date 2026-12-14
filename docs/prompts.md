@@ -414,27 +414,27 @@
 
 | 文件 | 原图 | 成品 | 压缩率 |
 | --- | --- | --- | --- |
-| products/rice.webp | 3.2 MB | 73 KB | 97.8% |
-| products/oil.webp | 3.3 MB | 69 KB | 97.9% |
-| products/orange.webp | 3.2 MB | 67 KB | 98.0% |
-| products/cabbage.webp | 3.3 MB | 66 KB | 98.1% |
-| products/mushroom.webp | 3.4 MB | 87 KB | 97.5% |
-| products/honey.webp | 3.2 MB | 61 KB | 98.1% |
-| products/egg.webp | 3.1 MB | 58 KB | 98.2% |
-| products/noodle.webp | 3.3 MB | 69 KB | 97.9% |
-| products/rice-2.webp | 3.5 MB | 96 KB | 97.3% |
-| products/rice-3.webp | 3.0 MB | 49 KB | 98.4% |
-| products/rice-4.webp | 3.1 MB | 55 KB | 98.3% |
-| banners/banner-rice.webp | 3.2 MB | 56 KB | 98.3% |
-| banners/banner-village.webp | 3.3 MB | 56 KB | 98.4% |
-| banners/banner-fresh.webp | 3.3 MB | 51 KB | 98.5% |
-| brand/share-cover.webp | 2.9 MB | 55 KB | 98.2% |
-| brand/logo.webp | 1.0 MB | 64 KB | 93.9% |
-| empty/empty-cart.webp | 1012 KB | 36 KB | 96.5% |
-| products/license-placeholder.webp | 1.3 MB | 4.2 KB | 99.7% |
-| **合计（18 个）** | **51.7 MB** | **1.0 MB** | **98.0%** |
+| products/rice.webp | 3.2 MB | 69 KB | 97.9% |
+| products/oil.webp | 3.3 MB | 66 KB | 98.1% |
+| products/orange.webp | 3.2 MB | 60 KB | 98.2% |
+| products/cabbage.webp | 3.3 MB | 62 KB | 98.2% |
+| products/mushroom.webp | 3.4 MB | 84 KB | 97.6% |
+| products/honey.webp | 3.2 MB | 59 KB | 98.2% |
+| products/egg.webp | 3.1 MB | 55 KB | 98.3% |
+| products/noodle.webp | 3.3 MB | 66 KB | 98.0% |
+| products/rice-2.webp | 3.5 MB | 94 KB | 97.4% |
+| products/rice-3.webp | 3.0 MB | 47 KB | 98.5% |
+| products/rice-4.webp | 3.1 MB | 50 KB | 98.4% |
+| banners/banner-rice.webp | 3.2 MB | 55 KB | 98.3% |
+| banners/banner-village.webp | 3.3 MB | 54 KB | 98.4% |
+| banners/banner-fresh.webp | 3.3 MB | 50 KB | 98.5% |
+| brand/share-cover.webp | 2.9 MB | 52 KB | 98.2% |
+| brand/logo.webp | 1.0 MB | 62 KB | 94.0% |
+| empty/empty-cart.webp | 1012 KB | 34 KB | 96.6% |
+| products/license-placeholder.webp | 1.3 MB | 4 KB | 99.7% |
+| **合计（18 个）** | **51.6 MB** | **1.0 MB** | **98.1%** |
 
-图片总体积从约 51.7 MB 降到 1.0 MB，降幅 98.0%，比实验九“质量 80 上下可减 60% 以上”的基线更彻底，因为同时叠加了等比缩放。
+图片总体积从约 51.6 MB 降到 1.0 MB，降幅 98.1%，比实验九“质量 80 上下可减 60% 以上”的基线更彻底，因为同时叠加了等比缩放。
 
 ### 5.1 全站素材格式规范
 
@@ -470,8 +470,8 @@ ffmpeg -i input.mov -c:v libx264 -crf 28 -preset medium -an output.mp4
 
 **AI 生成标识**：
 
-- 商品图与轮播图：右下角加 20px 高、半透明深色底的“AI 生成”角标；
-- 品牌标志与空状态插画：在“关于”页与页脚声明中标注；
+- 全部 18 张素材：右下角已烧录“AI 生成”角标，角标是图片像素的一部分，前端样式、缩放、裁剪都无法把它去掉；
+- 商品详情页另有一段文字说明，页脚统一声明来源与用途，二者与角标互为补充；
 - 页脚统一声明文案：
 
 ```text
