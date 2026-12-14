@@ -2,31 +2,43 @@
 # 提交信息校验：要求 <type>(<scope>): <subject> 或 <type>: <subject>
 # 启用：git config core.hooksPath .githooks
 # 临时绕过：git commit --no-verify
+# 注意：只用 sh 内建能力，不依赖 head/grep/sed，避免 PATH 里没有 MinGit usr\bin 时误判
 
 msgfile="$1"
-subject=$(head -n 1 "$msgfile")
+IFS= read -r subject < "$msgfile" || true
 
 # 允许 Git 自动生成的合并与回滚提交
 case "$subject" in
   Merge*|Revert*|"fixup!"*|"squash!"*) exit 0 ;;
 esac
 
-pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z-]+\))?: .{2,}$'
+case "$subject" in
+  feat:*|fix:*|docs:*|style:*|refactor:*|perf:*|test:*|build:*|ci:*|chore:*|revert:*) ;;
+  feat\(*\):*|fix\(*\):*|docs\(*\):*|style\(*\):*|refactor\(*\):*|perf\(*\):*|test\(*\):*|build\(*\):*|ci\(*\):*|chore\(*\):*|revert\(*\):*)
+    ;;
+  *)
+    echo ""
+    echo "提交信息格式不合规：$subject"
+    echo ""
+    echo "应为：<type>(<scope>): <subject>"
+    echo "例：feat(server): 新增商品列表接口"
+    echo ""
+    echo "可用 type：feat fix docs style refactor perf test build ci chore revert"
+    echo "可用 scope：server admin app docs config（可省略）"
+    echo ""
+    exit 1
+    ;;
+esac
 
-if ! printf '%s' "$subject" | grep -Eq "$pattern"; then
-  echo ""
-  echo "提交信息格式不合规：$subject"
-  echo ""
-  echo "应为：<type>(<scope>): <subject>"
-  echo "例：feat(server): 新增商品列表接口"
-  echo ""
-  echo "可用 type：feat fix docs style refactor perf test build ci chore revert"
-  echo "可用 scope：server admin app docs config（可省略）"
-  echo ""
+# 冒号后的描述至少两个字
+tail_text=${subject#*: }
+if [ ${#tail_text} -lt 2 ]; then
+  echo "提交标题缺少描述，冒号后至少写 2 个字：$subject"
   exit 1
 fi
 
-if [ ${#subject} -gt 60 ]; then
+# sh 下 ${#subject} 按字节计，中文一字三字节，上限放成 100 字节（约 30 个汉字）
+if [ ${#subject} -gt 100 ]; then
   echo "标题过长（${#subject} 字符），请控制在 30 字以内，细节写入正文。"
   exit 1
 fi
