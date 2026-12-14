@@ -125,13 +125,14 @@ const DEMO_PRODUCTS = [
   }
 ]
 
-const PHOTO = (seed) => `https://picsum.photos/seed/${seed}/600/600`
+// 商品图统一走本地素材目录（docs/prompts.md 有生成记录），由 /assets 静态托管
+const PHOTO = (seed) => `/assets/products/${seed}.webp`
 
 // 首页轮播：横版 5:2，点击跳到对应商品或分类
 const DEMO_BANNERS = [
-  { title: '产地直发 · 当季新米', image: 'https://picsum.photos/seed/banner-rice/1200/480', link: '/pages/product/detail?id=1', sort: 1 },
-  { title: '助农增收 · 一村一品', image: 'https://picsum.photos/seed/banner-village/1200/480', link: '/pages/category/index', sort: 2 },
-  { title: '新客首单 · 产地包邮', image: 'https://picsum.photos/seed/banner-fresh/1200/480', link: '/pages/product/list', sort: 3 }
+  { title: '产地直发 · 当季新米', image: '/assets/banners/banner-rice.webp', link: '/pages/product/detail?id=1', sort: 1 },
+  { title: '助农增收 · 一村一品', image: '/assets/banners/banner-village.webp', link: '/pages/category/index', sort: 2 },
+  { title: '新客首单 · 产地包邮', image: '/assets/banners/banner-fresh.webp', link: '/pages/product/list', sort: 3 }
 ]
 
 function seedUsers() {

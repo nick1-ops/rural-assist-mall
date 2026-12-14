@@ -19,6 +19,12 @@ app.use(cors({ origin: config.corsOrigins, credentials: true }))
 app.use(express.json({ limit: '1mb' }))
 app.use(express.urlencoded({ extended: false }))
 app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads'), { fallthrough: true, index: false }))
+// 项目素材目录：docs/prompts.md 记录的 AIGC 图片，统一以 /assets 前缀访问，便于迁移到 CDN 时只改一处
+app.use('/assets', express.static(path.join(__dirname, '..', 'assets'), {
+  fallthrough: true,
+  index: false,
+  maxAge: '7d'
+}))
 
 // 访问日志：测试环境关闭，避免干扰用例输出
 if (config.env !== 'test') {
