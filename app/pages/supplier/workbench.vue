@@ -175,7 +175,7 @@ onPullDownRefresh(async () => {
 .page {
 	min-height: 100vh;
 	padding-bottom: 24rpx;
-	background: #f6f7f9;
+	background: #f5f7fa;
 }
 
 .intro {
@@ -194,7 +194,7 @@ onPullDownRefresh(async () => {
 	margin-top: 8rpx;
 	font-size: 23rpx;
 	line-height: 36rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .tabs {
@@ -214,7 +214,7 @@ onPullDownRefresh(async () => {
 
 .tab.active {
 	color: #ffffff;
-	background: #2e7d32;
+	background: #2f8f4e;
 }
 
 .order {
@@ -232,12 +232,12 @@ onPullDownRefresh(async () => {
 
 .order-no {
 	font-size: 24rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .order-status {
 	font-size: 24rpx;
-	color: #2e7d32;
+	color: #2f8f4e;
 }
 
 .status-0 {
@@ -245,7 +245,7 @@ onPullDownRefresh(async () => {
 }
 
 .status-4 {
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .order-body {
@@ -263,7 +263,7 @@ onPullDownRefresh(async () => {
 
 .order-time {
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .order-foot {
@@ -277,7 +277,7 @@ onPullDownRefresh(async () => {
 .order-hint {
 	flex: 1;
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .btn {
@@ -293,14 +293,14 @@ onPullDownRefresh(async () => {
 
 .btn-primary {
 	color: #ffffff;
-	background: #2e7d32;
+	background: #2f8f4e;
 }
 
 .tip {
 	padding: 40rpx 24rpx;
 	text-align: center;
 	font-size: 24rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .mask {

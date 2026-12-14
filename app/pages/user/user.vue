@@ -166,7 +166,7 @@ onShow(load)
 .page {
 	min-height: 100vh;
 	padding: 24rpx;
-	background: #f6f7f9;
+	background: #f5f7fa;
 }
 
 .profile {
@@ -186,7 +186,7 @@ onShow(load)
 	text-align: center;
 	font-size: 36rpx;
 	color: #ffffff;
-	background: #2e7d32;
+	background: #2f8f4e;
 	border-radius: 50%;
 }
 
@@ -204,12 +204,12 @@ onShow(load)
 	display: block;
 	margin-top: 8rpx;
 	font-size: 24rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .login-link {
 	font-size: 26rpx;
-	color: #2e7d32;
+	color: #2f8f4e;
 }
 
 .card {
@@ -232,7 +232,7 @@ onShow(load)
 .card-more {
 	font-size: 24rpx;
 	font-weight: 400;
-	color: #2e7d32;
+	color: #2f8f4e;
 }
 
 .address {
@@ -252,12 +252,12 @@ onShow(load)
 	display: block;
 	margin-top: 6rpx;
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .remove {
 	font-size: 22rpx;
-	color: #e54d42;
+	color: #d64545;
 }
 
 .form {
@@ -278,7 +278,7 @@ onShow(load)
 	line-height: 76rpx;
 	font-size: 28rpx;
 	color: #ffffff;
-	background: #2e7d32;
+	background: #2f8f4e;
 	border-radius: 38rpx;
 }
 
@@ -298,13 +298,13 @@ onShow(load)
 
 .menu-arrow {
 	font-size: 24rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .tip {
 	padding: 16rpx 0;
 	font-size: 24rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .foot {

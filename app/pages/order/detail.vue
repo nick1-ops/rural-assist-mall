@@ -150,7 +150,7 @@ onLoad((options = {}) => {
 .page {
 	min-height: 100vh;
 	padding: 16rpx 24rpx 160rpx;
-	background: #f6f7f9;
+	background: #f5f7fa;
 }
 
 .card {
@@ -161,7 +161,7 @@ onLoad((options = {}) => {
 }
 
 .status-card {
-	background: #2e7d32;
+	background: #2f8f4e;
 }
 
 .status-title {
@@ -219,12 +219,12 @@ onLoad((options = {}) => {
 	display: block;
 	margin-top: 8rpx;
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .goods-total {
 	font-size: 26rpx;
-	color: #e54d42;
+	color: #d64545;
 }
 
 .row {
@@ -245,11 +245,11 @@ onLoad((options = {}) => {
 
 .amount {
 	font-size: 30rpx;
-	color: #e54d42;
+	color: #d64545;
 }
 
 .copy {
-	color: #2e7d32;
+	color: #2f8f4e;
 }
 
 .footer {
@@ -278,13 +278,13 @@ onLoad((options = {}) => {
 
 .btn-primary {
 	color: #ffffff;
-	background: #2e7d32;
+	background: #2f8f4e;
 }
 
 .tip {
 	padding: 120rpx 0;
 	text-align: center;
 	font-size: 24rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 </style>

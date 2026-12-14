@@ -167,7 +167,7 @@ onReachBottom(() => {
 .page {
 	min-height: 100vh;
 	padding-bottom: 24rpx;
-	background: #f6f7f9;
+	background: #f5f7fa;
 }
 
 .tabs {
@@ -184,7 +184,7 @@ onReachBottom(() => {
 }
 
 .tab.active {
-	color: #2e7d32;
+	color: #2f8f4e;
 	font-weight: 600;
 }
 
@@ -203,12 +203,12 @@ onReachBottom(() => {
 
 .order-no {
 	font-size: 24rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .order-status {
 	font-size: 24rpx;
-	color: #2e7d32;
+	color: #2f8f4e;
 }
 
 .status-0 {
@@ -216,7 +216,7 @@ onReachBottom(() => {
 }
 
 .status-4 {
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .order-body {
@@ -234,7 +234,7 @@ onReachBottom(() => {
 
 .order-time {
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .order-foot {
@@ -248,7 +248,7 @@ onReachBottom(() => {
 .order-hint {
 	flex: 1;
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .actions {
@@ -269,11 +269,11 @@ onReachBottom(() => {
 
 .btn-primary {
 	color: #ffffff;
-	background: #2e7d32;
+	background: #2f8f4e;
 }
 
 .btn-link {
-	color: #2e7d32;
+	color: #2f8f4e;
 	background: #e8f5e9;
 }
 
@@ -281,6 +281,6 @@ onReachBottom(() => {
 	padding: 40rpx 0;
 	text-align: center;
 	font-size: 24rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 </style>

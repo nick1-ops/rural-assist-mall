@@ -115,7 +115,7 @@ onShow(load)
 .page {
 	min-height: 100vh;
 	padding: 24rpx 24rpx 160rpx;
-	background: #f6f7f9;
+	background: #f5f7fa;
 }
 
 .item {
@@ -149,8 +149,8 @@ onShow(load)
 }
 
 .check-box.checked {
-	background: #2e7d32;
-	border-color: #2e7d32;
+	background: #2f8f4e;
+	border-color: #2f8f4e;
 }
 
 .item-img {
@@ -173,7 +173,7 @@ onShow(load)
 	display: block;
 	margin-top: 6rpx;
 	font-size: 20rpx;
-	color: #e54d42;
+	color: #d64545;
 }
 
 .item-foot {
@@ -186,7 +186,7 @@ onShow(load)
 .item-price {
 	font-size: 28rpx;
 	font-weight: 600;
-	color: #e54d42;
+	color: #d64545;
 }
 
 .stepper {
@@ -211,7 +211,7 @@ onShow(load)
 
 .remove {
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .settle {
@@ -238,7 +238,7 @@ onShow(load)
 	margin-left: 16rpx;
 	font-size: 30rpx;
 	font-weight: 600;
-	color: #e54d42;
+	color: #d64545;
 }
 
 .settle-btn {
@@ -248,7 +248,7 @@ onShow(load)
 	line-height: 76rpx;
 	font-size: 28rpx;
 	color: #ffffff;
-	background: #2e7d32;
+	background: #2f8f4e;
 	border-radius: 38rpx;
 }
 
@@ -256,12 +256,12 @@ onShow(load)
 	padding: 120rpx 0;
 	text-align: center;
 	font-size: 26rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .btn-small {
 	margin-top: 24rpx;
-	color: #2e7d32;
+	color: #2f8f4e;
 	background: #e8f5e9;
 }
 </style>

@@ -101,7 +101,7 @@ onReachBottom(() => {
 .page {
 	min-height: 100vh;
 	padding-bottom: 24rpx;
-	background: #f6f7f9;
+	background: #f5f7fa;
 }
 
 .search-bar {
@@ -123,7 +123,7 @@ onReachBottom(() => {
 
 .search-btn {
 	font-size: 28rpx;
-	color: #2e7d32;
+	color: #2f8f4e;
 }
 
 .goods-list {
@@ -160,7 +160,7 @@ onReachBottom(() => {
 .goods-sub {
 	margin-top: 8rpx;
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .goods-foot {
@@ -173,12 +173,12 @@ onReachBottom(() => {
 .goods-price {
 	font-size: 32rpx;
 	font-weight: 600;
-	color: #e54d42;
+	color: #d64545;
 }
 
 .goods-sales {
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .goods-tags {
@@ -197,13 +197,13 @@ onReachBottom(() => {
 
 .tag-danger {
 	color: #ffffff;
-	background: #e54d42;
+	background: #d64545;
 }
 
 .tip {
 	padding: 32rpx 0;
 	text-align: center;
 	font-size: 24rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 </style>

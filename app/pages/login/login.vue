@@ -91,7 +91,7 @@ async function onSubmit() {
 .page {
 	min-height: 100vh;
 	padding: 120rpx 40rpx;
-	background: linear-gradient(180deg, #e8f5e9 0%, #f6f7f9 45%);
+	background: linear-gradient(180deg, #e8f5e9 0%, #f5f7fa 45%);
 }
 
 .brand {
@@ -102,7 +102,7 @@ async function onSubmit() {
 .brand-title {
 	font-size: 44rpx;
 	font-weight: 700;
-	color: #2e7d32;
+	color: #2f8f4e;
 }
 
 .brand-sub {
@@ -126,12 +126,12 @@ async function onSubmit() {
 
 .tab {
 	font-size: 30rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .tab.active {
 	font-weight: 600;
-	color: #2e7d32;
+	color: #2f8f4e;
 }
 
 .field {
@@ -158,7 +158,7 @@ async function onSubmit() {
 	line-height: 84rpx;
 	font-size: 30rpx;
 	color: #ffffff;
-	background: #2e7d32;
+	background: #2f8f4e;
 	border-radius: 42rpx;
 }
 
@@ -166,6 +166,6 @@ async function onSubmit() {
 	margin-top: 20rpx;
 	text-align: center;
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 </style>

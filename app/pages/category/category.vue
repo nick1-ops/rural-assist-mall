@@ -44,7 +44,7 @@ onShow(load)
 .page {
 	min-height: 100vh;
 	padding: 24rpx;
-	background: #f6f7f9;
+	background: #f5f7fa;
 }
 
 .group {
@@ -70,7 +70,7 @@ onShow(load)
 .chip {
 	padding: 10rpx 24rpx;
 	font-size: 24rpx;
-	color: #2e7d32;
+	color: #2f8f4e;
 	background: #e8f5e9;
 	border-radius: 26rpx;
 }
@@ -79,6 +79,6 @@ onShow(load)
 	padding: 80rpx 0;
 	text-align: center;
 	font-size: 24rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 </style>

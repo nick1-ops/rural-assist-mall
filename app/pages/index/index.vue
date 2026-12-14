@@ -171,7 +171,7 @@ onReachBottom(() => {
 .page {
 	min-height: 100vh;
 	padding-bottom: 24rpx;
-	background: #f6f7f9;
+	background: #f5f7fa;
 }
 
 .search-bar {
@@ -193,7 +193,7 @@ onReachBottom(() => {
 .search-btn {
 	padding: 0 12rpx;
 	font-size: 28rpx;
-	color: #2e7d32;
+	color: #2f8f4e;
 }
 
 .banner {
@@ -228,11 +228,11 @@ onReachBottom(() => {
 .card-more {
 	font-size: 24rpx;
 	font-weight: 400;
-	color: #2e7d32;
+	color: #2f8f4e;
 }
 
 .muted {
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .grid {
@@ -254,7 +254,7 @@ onReachBottom(() => {
 	line-height: 88rpx;
 	text-align: center;
 	font-size: 32rpx;
-	color: #2e7d32;
+	color: #2f8f4e;
 	background: #e8f5e9;
 	border-radius: 50%;
 }
@@ -296,7 +296,7 @@ onReachBottom(() => {
 	display: block;
 	margin-top: 6rpx;
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .goods-foot {
@@ -309,12 +309,12 @@ onReachBottom(() => {
 .goods-price {
 	font-size: 30rpx;
 	font-weight: 600;
-	color: #e54d42;
+	color: #d64545;
 }
 
 .goods-stock {
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .news {
@@ -331,13 +331,13 @@ onReachBottom(() => {
 	display: block;
 	margin-top: 6rpx;
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .empty {
 	padding: 32rpx 0;
 	text-align: center;
 	font-size: 24rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 </style>

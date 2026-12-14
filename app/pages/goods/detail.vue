@@ -148,7 +148,7 @@ onLoad((options = {}) => {
 .page {
 	min-height: 100vh;
 	padding-bottom: 140rpx;
-	background: #f6f7f9;
+	background: #f5f7fa;
 }
 
 .gallery {
@@ -177,12 +177,12 @@ onLoad((options = {}) => {
 .price {
 	font-size: 44rpx;
 	font-weight: 600;
-	color: #e54d42;
+	color: #d64545;
 }
 
 .sales {
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .name {
@@ -197,7 +197,7 @@ onLoad((options = {}) => {
 	display: block;
 	margin-top: 8rpx;
 	font-size: 24rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .meta {
@@ -233,7 +233,7 @@ onLoad((options = {}) => {
 	border-radius: 999rpx;
 	font-size: 22rpx;
 	background: #f2f3f5;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .supplier-tag.lv1 {
@@ -250,7 +250,7 @@ onLoad((options = {}) => {
 	display: block;
 	margin-top: 12rpx;
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .detail {
@@ -263,7 +263,7 @@ onLoad((options = {}) => {
 	margin-top: 20rpx;
 	padding-top: 16rpx;
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 	border-top: 1rpx solid #f0f1f3;
 }
 
@@ -297,20 +297,20 @@ onLoad((options = {}) => {
 }
 
 .btn-plain {
-	color: #2e7d32;
+	color: #2f8f4e;
 	background: #e8f5e9;
 }
 
 .btn-primary {
 	color: #ffffff;
-	background: #2e7d32;
+	background: #2f8f4e;
 }
 
 .tip {
 	padding: 120rpx 0;
 	text-align: center;
 	font-size: 24rpx;
-	color: #8a8f99;
+	color: #86909c;
 	display: flex;
 	flex-direction: column;
 	align-items: center;

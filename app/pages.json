@@ -88,11 +88,11 @@
 		"navigationBarTextStyle": "black",
 		"navigationBarTitleText": "助农商城",
 		"navigationBarBackgroundColor": "#FFFFFF",
-		"backgroundColor": "#F6F7F9"
+		"backgroundColor": "#f5f7fa"
 	},
 	"tabBar": {
-		"color": "#8A8F99",
-		"selectedColor": "#2E7D32",
+		"color": "#86909c",
+		"selectedColor": "#2f8f4e",
 		"backgroundColor": "#FFFFFF",
 		"borderStyle": "black",
 		"list": [

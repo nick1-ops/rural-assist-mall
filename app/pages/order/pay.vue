@@ -98,7 +98,7 @@ onLoad((options = {}) => {
 .page {
 	min-height: 100vh;
 	padding: 24rpx 24rpx 180rpx;
-	background: #f6f7f9;
+	background: #f5f7fa;
 }
 
 .card {
@@ -111,7 +111,7 @@ onLoad((options = {}) => {
 
 .label {
 	font-size: 26rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .amount {
@@ -124,7 +124,7 @@ onLoad((options = {}) => {
 
 .order-no {
 	font-size: 22rpx;
-	color: #8a8f99;
+	color: #86909c;
 }
 
 .card-title {
@@ -148,12 +148,12 @@ onLoad((options = {}) => {
 }
 
 .pay-type.active {
-	border-color: #2e7d32;
+	border-color: #2f8f4e;
 	background: #f3faf3;
 }
 
 .check {
-	color: #2e7d32;
+	color: #2f8f4e;
 }
 
 .tip-small {
@@ -161,7 +161,7 @@ onLoad((options = {}) => {
 	margin-top: 16rpx;
 	font-size: 22rpx;
 	line-height: 1.6;
-	color: #8a8f99;
+	color: #86909c;
 	text-align: left;
 }
 
@@ -202,6 +202,6 @@ onLoad((options = {}) => {
 
 .btn-primary {
 	color: #ffffff;
-	background: #2e7d32;
+	background: #2f8f4e;
 }
 </style>
