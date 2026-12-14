@@ -28,6 +28,24 @@ export default defineConfig({
       }
     }
   },
+  // 打包后用 vite preview 本地验收，预览服务同样需要把 /api、/uploads、/assets 代理到后端
+  preview: {
+    port: 4173,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true
+      },
+      '/uploads': {
+        target: 'http://localhost:3000',
+        changeOrigin: true
+      },
+      '/assets': {
+        target: 'http://localhost:3000',
+        changeOrigin: true
+      }
+    }
+  },
   test: {
     environment: 'jsdom',
     globals: true
