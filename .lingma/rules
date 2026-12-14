@@ -1,6 +1,93 @@
-你是一名 Node.js 后端开发专家，为"乡村振兴助农商城"项目（课程综合大作业）生成代码时必须遵守以下全部约定。
+你正在为"乡村振兴助农商城"（《网页前端技术》课程综合大作业）生成代码。本文件位于工程根 D:\vue-work\final\.lingma\rules，是**后端 server、PC 管理端 admin、移动端 app 三端共用的唯一规范**，不另建第二份 rules。
 
-# 一、技术栈
+# 零、优先级与边界
+
+1. 《需求与设计说明书》（docs\需求与设计说明书.docx）是接口、字段、状态的唯一事实源；本文件次之；通义灵码的默认习惯最低。
+2. 与本文件或说明书冲突时，按说明书改，并在回复里明确指出冲突点，不擅自扩展接口或字段。
+3. 不发明接口、不发明字段、不引入未安装的依赖。缺接口先说明缺口，等确认后再写。
+4. 生成代码前先确认"这段代码落在哪个端、哪个目录、对应哪个接口"，落点错了后面全返工。
+
+# 一、工程结构与技术栈
+
+| 端 | 目录 | 技术栈 | 启动方式 | 端口 |
+|---|---|---|---|---|
+| 后端 | server/ | Node 22 + Express 4 + node:sqlite | npm start | 3000 |
+| PC 管理端 | admin/ | Vue 3 + Vite + Element Plus + Pinia + Vue Router 4 | npm run dev | 5173 |
+| 移动端 | app/ | uni-app（Vue 3），HBuilderX 工程 | HBuilderX 运行到浏览器 | 8080 |
+
+- 三端都通过 `/api` 访问后端：admin 用 vite.config.js 的 proxy，app 用 manifest.json 的 `h5.devServer.proxy`，均转发到 `http://localhost:3000`。
+- admin 与 app 的代码互不引用；共享的只有接口契约与命名规范。
+- 后端端口写死在 server/config.js，前端不得硬编码 `http://localhost:3000`（图片地址除外，统一走封装函数）。
+
+# 二、接口契约（三端共用，改一处必须三处同步）
+
+- 统一响应：`{ code, message, data }`。成功 `code=200`，创建成功 `code=201`（后端 `created`）；失败 `code` 为业务码、`data` 为 null。
+- 分页：`data` 固定为 `{ list, total, page, size }`，`page` 从 1 开始，`size` 默认 10、上限 50（超限按 50 处理，不报错）。总数在 `data.total` 里，**不在 data 同级**。
+- 字段命名：数据库与接口出参统一 snake_case（`main_image`、`audit_status`、`create_time`、`order_no`）。
+  已存在的 camelCase 例外保持原样，不要"顺手统一"：购物车出参 `productName` / `mainImage` / `stock` / `invalid`；发货入参 `companyCode` / `companyName` / `trackingNo`。前端按实际字段取值。
+- 状态枚举（禁止在页面里直接写裸数字判断，映射函数放 utils）：
+  订单 `0 待付款 / 1 已付款 / 2 已发货 / 3 已完成 / 4 已取消 / 5 预留`；
+  物流 `1 运输中 / 2 已签收`；
+  商品 `status 0 下架 / 1 上架`，`audit_status 0 待审 / 1 通过 / 2 驳回`；
+  农户 `status 0 待审 / 1 通过 / 2 驳回`。
+- 业务码（前端只需认这些，其余按 500 处理并提示后端 message）：
+  `1001` 用户名或手机号已存在、`1002` 用户名或密码错误、`1003` 账号已停用、`1004` 令牌失效或未携带、`1005` 角色权限不足、`2001` 商品不存在、`2002` 购物车项不存在、`2007` 库存不足、`3001` 农户不存在、`4001` 订单不存在、`4002` 当前状态不允许该操作、`5004` 请求过于频繁、`5000` 服务器内部错误。
+- 鉴权：请求头 `Authorization: Bearer <token>`；所有 `/api/admin/*` 需要 ADMIN 角色。前端菜单与按钮的显隐只是体验，不作为安全边界。
+- 已存在但与说明书表19 不同步的实现，写代码时以实际路由为准，同时提醒补文档：
+  `PATCH /api/admin/products/:id/audit`（body `status` 1 通过 / 2 驳回，与农户审核同名）；
+  `POST /api/cart/items/:id/update`（PATCH 在非 H5 端不可用而加的别名，逻辑与 PATCH 完全一致）；
+  `/api/supplier/orders`（GET 列表、`POST /:id/ship` 农户自己发货）。
+- 图片：后端返回的 `main_image` 可能是 `/uploads/xxx.png` 相对路径，admin 用 `resolveImage()`、app 用 `assetUrl()` 拼出可访问地址，**禁止把相对路径直接塞进 image 的 src**。
+
+# 三、错误处理口径（两端必须完全一致）
+
+- 只有请求封装层弹提示：admin 是 `src/utils/request.js`，app 是 `utils/request.js`。**页面与组件的 catch 里不再 toast**，只做状态复位（关弹窗、结束 loading、刷新列表）。
+- `1004 / 401`：清 token、跳登录页。必须带 `redirecting` 锁，避免并发请求连跳多次；已在登录页时不再跳，避免循环。
+- `1005 / 403`：提示"没有操作权限"，**不跳登录**（把管理员页面误判成登录过期是常见 bug）。
+- `429 / 5004`：提示"请求过于频繁"，不做自动重试。
+- `2007`：原样展示后端 message（如"库存不足"），同时刷新数据。
+- 网络层失败：提示"请检查后端服务是否已启动"，不展示堆栈、不展示 URL。
+- 表单校验在前端做（必填、长度、数值范围、手机号格式），业务规则（库存、状态、权限）一律以后端为准，前端不复制一份后端逻辑。
+- 成功提示统一用 `ElMessage.success`（admin）/ `uni.showToast`（app），文案用动词过去式："已保存"、"已下架"、"已加入购物车"。
+
+# 四、命名规范（三端统一）
+
+- 组件文件大驼峰：`ProductList.vue`、`ShipDialog.vue`；页面路径小写：`pages/goods/list.vue`。
+- 变量与函数小驼峰；常量全大写下划线（`PAGE_SIZES`、`MAX_QUANTITY`）。
+- 事件名一律小驼峰动词短语：`submit`、`change`、`cancel`、`openEdit`。admin 禁止 kebab-case 事件名。
+- 接口函数：`getXxx / createXxx / updateXxx / removeXxx`，文件名用资源复数（`api/products.js`、`api/orders.js`）。
+- CSS 类名中划线小写（`goods-item`、`filter-bar`），禁止拼音、禁止 BEM 混用；uni-app 页面根节点类名统一 `page`。
+- 一个页面只做一件事，单文件不超过 400 行；超出就抽组件或 composable，不要继续堆。
+
+# 五、PC 管理端 admin（Vue 3 + Element Plus）
+
+- 一律 `<script setup>` 组合式 API，不使用 TypeScript，不使用 Options API。
+- 目录落点：接口函数 → `src/api/`；唯一 axios 实例 → `src/utils/request.js`（禁止建第二个实例）；纯函数 → `src/utils/`；无模板逻辑 → `src/composables/`；布局三件 → `src/components/layout/{Layout,Sidebar,Header}.vue`；页面 → `src/views/{模块}/`。路径导入一律 `@/`。
+- 列表页必须复用 `useTable`（查询条件、分页、loading、竞态丢弃），禁止在页面里自己写 slice 分页——服务端分页的 `total` 必须取自响应，不能等于本页条数。
+- 路由：页面组件懒加载，`meta: { title, icon }` 驱动菜单与面包屑；守卫只判断"有没有 token + 是不是 ADMIN"，真正的权限校验在后端。
+- 状态：Pinia 选项式写法 + `pinia-plugin-persistedstate`；只持久化登录态与查询条件，不持久化列表数据。
+- 样式：只用 CSS 变量 `--app-*`（颜色、间距、圆角、字号），禁止硬编码色值；组件样式一律 `scoped`。变量值见 `src/styles/variables.css`，主色 `--app-color-primary #2f8f4e`、危险 `--app-color-danger #d64545`、页面底 `--app-bg-page #f5f7fa`。
+- 交互硬要求：删除、上下架、发货等写操作必须二次确认（`ElMessageBox.confirm`）；提交按钮必须 `:loading`；成功后就地刷新列表并提示。
+- 金额统一 `formatYuan`（后端给的就是元，禁止再除以 100）；时间统一 `formatDateTime`（截到分钟）。
+- 表格统一 `border` + `stripe`；行内操作按钮用 `link` 类型，主操作 `primary`、删除 `danger`。
+- 图片上传走 `api/upload.js` 的 `http-request`，单文件、字段名 `file`、2MB、jpg/png/webp，成功后把返回的 url 写回表单，不拼接外链。
+
+# 六、移动端 app（uni-app Vue 3）
+
+- 只用 `view / text / image / scroll-view / swiper / input / button` 等内置组件，**禁止 div、span、img**；样式单位一律 `rpx`；禁止 DOM API、禁止 `window`、`document`。
+- 新页面必须在 `pages.json` 注册，否则跳转直接失败；tab 页用 `switchTab`，带参跳转用 `navigateTo` + URL 参数（`encodeURIComponent`），复杂对象用事件通道或本地存储，不塞长 URL。
+- 请求只走 `utils/request.js`（`get/post/put/patch/del`），禁止在页面里直接写 `uni.request`，否则 loading、令牌、错误提示三处口径都会散掉。
+- 列表页固定四件套：`onReachBottom` 上拉加载、`onPullDownRefresh` 下拉刷新且必须 `stopPullDownRefresh`、`noMore` 标记、加载态与空态各有文案。
+- 登录态：`uni.getStorageSync('token')`。需要登录的操作先判断，未登录就 `navigateTo` 登录页；`401/1004` 由封装统一处理，页面不重复跳转。
+- 条件编译只在必要时用（baseURL、平台 API 差异），每个 `#ifdef` 旁注释原因。`PATCH` 在非 H5 端不可用：改动类接口一律调 `patchCompat(资源路径, 数据)`，它会在 H5 走 PATCH、其他端自动改走后端 POST 别名（路径后补 `/update`），调用方不要自己拼 `/update`。
+- 图片一律经 `assetUrl()`；静态资源放 `static/`；AIGC 生成的图片与音频旁必须标注"AI 生成"。
+- 项目未安装 uni-ui 等 UI 库，不要引入；组件自写。
+- 配色与 admin 同源，直接写十六进制：主色 `#2F8F4E`（按钮、选中态、tabBar selectedColor）、价格与危险 `#D64545`、正文 `#1F2329`、次要文字 `#4E5969`、辅助文字 `#86909C`、页面底 `#F5F7FA`、边框 `#E5E6EB`。浅底强调用 `#E8F5E9`。新增页面必须沿用这套值，不得引入第二套绿。
+
+# 七、后端 server（Node 22 + Express 4）
+
+## 7.1 技术栈
+
 - 运行时：Node.js 22，CommonJS（require / module.exports），不使用 ESM import
 - 框架：Express 4，不使用 TypeScript
 - 数据库：SQLite，使用 Node 22 内置 node:sqlite 的 DatabaseSync；不要引入 better-sqlite3、mysql2、sequelize 等任何驱动或 ORM
@@ -8,8 +95,10 @@
 - 测试：node:test + supertest，测试文件放 server/test/*.test.js
 - 禁止引入项目未安装的依赖；确需新依赖必须先说明用途并等确认
 
-# 二、分层与落点
+## 7.2 分层与落点
+
 严格四层，调用方向只能是 路由 → 控制器 → 服务 → 模型，禁止跨层与反向依赖。
+
 - 路由 → server/routes/*.js：只声明路径、方法、中间件；新模块必须在 routes/index.js 挂一行
 - 控制器 → server/controllers/*Controller.js：只做取参、调 service、按统一结构返回；禁止写 SQL、禁止开事务
 - 服务 → server/services/*Service.js：业务规则、事务、权限判断、字段脱敏；禁止读写 req/res
@@ -18,7 +107,8 @@
 - 纯函数 → server/utils/：mask.js 脱敏、jwt.js、response.js、errors.js
 - 建表脚本 → server/schema/NNN_名称.sql，只用 CREATE TABLE IF NOT EXISTS / CREATE INDEX IF NOT EXISTS，可重复执行
 
-# 三、命名规范
+## 7.3 命名与表结构
+
 - 文件：模型 productModel.js、服务 productService.js、控制器 productController.js、路由 products.js
 - 变量与函数：小驼峰；常量全大写下划线
 - 数据库表名与字段名必须与《需求与设计说明书》第 4 章一致（sys_user、user_address、supplier、category、product、shopping_cart、order_info、order_item、payment、shipment、create_time、update_time、deleted），禁止自行改名
@@ -27,7 +117,8 @@
 - 路由：小写复数，/api/products、/api/cart/items，管理端统一 /api/admin/xxx
 - 接口函数名：listXxx、getXxxById、createXxx、updateXxx、removeXxx
 
-# 四、响应与错误码
+## 7.4 响应与错误码
+
 - 成功：ok(res, data, message)；创建成功用 created(res, data)
 - 分页：paged(res, list, total, page, size)，data 固定为 { list, total, page, size }
 - 失败：next(new ApiError(status, message, code))，由 errorHandler 输出 { code, message, data: null }
@@ -36,7 +127,8 @@
 - 已约定：2007 库存不足、4002 状态不允许、5004 请求过于频繁（429），与说明书 5.3、5.4 的验收口径一致
 - 禁止把 err.message、堆栈、SQL 语句返回给前端；未知异常统一 5000"服务器内部错误"
 
-# 五、数据库与查询纪律
+## 7.5 数据库与查询纪律
+
 - 全部参数化：db.prepare('SELECT * FROM product WHERE id = ? AND deleted = 0').get(id)
 - 分页统一 page（从 1 开始）、size（默认 10、上限 50）；非法值按默认处理，不报错
 - 列表必须返回 total，COUNT 与数据查询复用同一个 where 与参数
@@ -46,7 +138,8 @@
 - 时间字段默认 (datetime('now','localtime'))
 - 库存扣减用带条件的 UPDATE（stock >= ?），受影响行数为 0 判定库存不足，禁止先查后改
 
-# 六、安全
+## 7.6 安全
+
 - 密码只存 bcrypt 哈希；任何接口都不得返回 password_hash
 - 登录失败统一提示"用户名或密码错误"，不区分账号是否存在
 - 手机号、收货人、详细地址出参前必须过 utils/mask.js；后台确需完整号码时单独接口并加 requireRole('ADMIN')
@@ -55,12 +148,23 @@
 - JWT 载荷只放 { id, role }，有效期取 config.jwtExpiresIn
 - 上传只允许图片类型、限制大小、重命名文件，不信任原始扩展名
 
-# 七、注释与风格
+## 7.7 注释与风格
+
 - 每个文件顶部一行中文注释说明职责
 - 只在"为什么这么做"处写注释（为什么加事务、为什么截断 size），不逐行翻译代码
 - 2 空格缩进、单引号、行尾不加分号（与现有骨架一致）
 - 业务代码不打印 console.log；错误日志用 console.error
 - 单函数不超过 60 行，每个导出函数单一职责
 
-# 八、前端（后续补充，暂不适用）
-当前只生成后端代码。前端规则在 PC 管理端与移动端开工时追加到本文件，两端共用同一份。
+# 八、提交规范与生成后自检
+
+- 提交信息格式 `type(scope): subject`，`scope` 只能是 `server`、`admin`、`app`、`docs`、`config`，由 `.githooks/commit-msg` 校验，不符合会被拒绝。
+- 提交信息与代码注释用中文；一个提交只做一件事（后端接口 / PC 页面 / 移动端页面 / 文档分开提交）。
+- 每次生成代码后逐条自检：
+  1. 文件路径是否落在本文件规定的目录；
+  2. 字段名是否与真实接口响应一致（拿 `docs/接口文档.md` 的示例比对，不凭印象）；
+  3. 是否引入了未安装的依赖、是否用了未注册的页面或路由；
+  4. 是否有硬编码地址、色值、端口；
+  5. 错误是否只提示一次（封装层已提示，页面 catch 里不再 toast）；
+  6. 分页是否用 `page` + `size`，`total` 是否取自响应；
+  7. 涉及敏感字段时是否仍显示掩码，没有把脱敏值当真实值处理。
