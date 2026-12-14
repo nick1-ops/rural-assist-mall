@@ -186,7 +186,9 @@ function updateProductStatus(id, input) {
 function auditProduct(id, input) {
   const productId = parseProductId(id)
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw badRequest('审核参数有误')
-  const auditStatus = Number(input.auditStatus)
+  // 与农户审核保持同一入参名 status；auditStatus 为历史调用方的兼容写法
+  const raw = input.status !== undefined ? input.status : input.auditStatus
+  const auditStatus = Number(raw)
   if (![1, 2].includes(auditStatus)) throw badRequest('审核结果只能为 1（通过）或 2（驳回）')
   const product = productModel.findAdminById(productId)
   if (!product) throw notFound('商品不存在')

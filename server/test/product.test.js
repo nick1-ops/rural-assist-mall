@@ -251,6 +251,33 @@ test('审核接口校验入参、权限与商品存在性', async () => {
     .expect(404)
 })
 
+test('商品审核入参与农户审核对齐：status 生效，auditStatus 兼容且 status 优先', async () => {
+  const target = db.prepare('SELECT id FROM product WHERE name = ?').get('待审核商品')
+
+  const byStatus = await request(app)
+    .patch(`/api/admin/products/${target.id}/audit`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ status: 1 })
+    .expect(200)
+  assert.equal(byStatus.body.data.audit_status, 1)
+
+  const byLegacy = await request(app)
+    .patch(`/api/admin/products/${target.id}/audit`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ auditStatus: 2 })
+    .expect(200)
+  assert.equal(byLegacy.body.data.audit_status, 2)
+
+  const both = await request(app)
+    .patch(`/api/admin/products/${target.id}/audit`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ status: 1, auditStatus: 2 })
+    .expect(200)
+  assert.equal(both.body.data.audit_status, 1, '同时传时以 status 为准')
+
+  db.prepare('UPDATE product SET audit_status = 0 WHERE id = ?').run(target.id)
+})
+
 test('编辑商品不会把已通过的审核状态打回待审', async () => {
   const product = db.prepare('SELECT id FROM product WHERE name = ?').get('红苹果')
   const detail = await request(app)
