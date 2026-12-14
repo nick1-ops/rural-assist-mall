@@ -1,0 +1,539 @@
+
+> final-server@0.1.0 test
+> node --test
+
+TAP version 13
+# 已创建账号: admin / 123456（ADMIN）
+# 已创建账号: farmer / 123456（USER）
+# 演示数据初始化完成（测试环境，仅建账号）
+# (node:40608) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 新增地址后列表可见且列表敏感字段脱敏
+ok 1 - 新增地址后列表可见且列表敏感字段脱敏
+  ---
+  duration_ms: 294.1473
+  type: 'test'
+  ...
+# Subtest: 不能修改其他用户的地址，统一返回 404
+ok 2 - 不能修改其他用户的地址，统一返回 404
+  ---
+  duration_ms: 10.2681
+  type: 'test'
+  ...
+# Subtest: 用户只能有一个有效默认地址，PUT 本人地址返回 phoneFull
+ok 3 - 用户只能有一个有效默认地址，PUT 本人地址返回 phoneFull
+  ---
+  duration_ms: 22.4296
+  type: 'test'
+  ...
+# Subtest: 未登录不能操作地址，删除后从列表隐藏
+ok 4 - 未登录不能操作地址，删除后从列表隐藏
+  ---
+  duration_ms: 28.0799
+  type: 'test'
+  ...
+# Subtest: 门牌号保留明文供本人分辨，完整手机号只在修改回填时出现
+ok 5 - 门牌号保留明文供本人分辨，完整手机号只在修改回填时出现
+  ---
+  duration_ms: 22.4843
+  type: 'test'
+  ...
+# 已创建账号: admin / 123456（ADMIN）
+# 已创建账号: farmer / 123456（USER）
+# 演示数据初始化完成（测试环境，仅建账号）
+# (node:27764) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 健康检查返回 200 与服务标识
+ok 6 - 健康检查返回 200 与服务标识
+  ---
+  duration_ms: 66.3327
+  type: 'test'
+  ...
+# Subtest: 未携带令牌访问受保护接口返回 401
+ok 7 - 未携带令牌访问受保护接口返回 401
+  ---
+  duration_ms: 13.8924
+  type: 'test'
+  ...
+# Subtest: 登录：用户名不存在与密码错误返回同一提示
+ok 8 - 登录：用户名不存在与密码错误返回同一提示
+  ---
+  duration_ms: 124.1679
+  type: 'test'
+  ...
+# Subtest: 登录：参数缺失返回 400
+ok 9 - 登录：参数缺失返回 400
+  ---
+  duration_ms: 11.9227
+  type: 'test'
+  ...
+# Subtest: 登录成功签发令牌，手机号已脱敏
+ok 10 - 登录成功签发令牌，手机号已脱敏
+  ---
+  duration_ms: 90.6076
+  type: 'test'
+  ...
+# Subtest: 普通用户可读取自己的资料
+ok 11 - 普通用户可读取自己的资料
+  ---
+  duration_ms: 111.7244
+  type: 'test'
+  ...
+# Subtest: 角色校验：普通用户访问管理员接口返回 403
+ok 12 - 角色校验：普通用户访问管理员接口返回 403
+  ---
+  duration_ms: 17.0531
+  type: 'test'
+  ...
+# Subtest: 角色校验：管理员可访问管理员接口
+ok 13 - 角色校验：管理员可访问管理员接口
+  ---
+  duration_ms: 11.2691
+  type: 'test'
+  ...
+# Subtest: 被篡改的令牌返回 401
+ok 14 - 被篡改的令牌返回 401
+  ---
+  duration_ms: 11.4572
+  type: 'test'
+  ...
+# Subtest: 非法 JSON 请求体返回 400 且不回显解析器原文
+ok 15 - 非法 JSON 请求体返回 400 且不回显解析器原文
+  ---
+  duration_ms: 12.8206
+  type: 'test'
+  ...
+# Subtest: 不存在的接口返回 404 且为统一结构
+ok 16 - 不存在的接口返回 404 且为统一结构
+  ---
+  duration_ms: 10.0363
+  type: 'test'
+  ...
+# 已创建账号: admin / 123456（ADMIN）
+# 已创建账号: farmer / 123456（USER）
+# 演示数据初始化完成（测试环境，仅建账号）
+# (node:21136) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 重复加购同一商品会累加数量
+ok 17 - 重复加购同一商品会累加数量
+  ---
+  duration_ms: 304.2952
+  type: 'test'
+  ...
+# Subtest: 累加超过库存返回 409/2007 且不改变现有数量
+ok 18 - 累加超过库存返回 409/2007 且不改变现有数量
+  ---
+  duration_ms: 14.3654
+  type: 'test'
+  ...
+# Subtest: 改动其他用户购物车项返回 404
+ok 19 - 改动其他用户购物车项返回 404
+  ---
+  duration_ms: 16.3293
+  type: 'test'
+  ...
+# Subtest: PATCH 校验数量范围与库存
+ok 20 - PATCH 校验数量范围与库存
+  ---
+  duration_ms: 42.277
+  type: 'test'
+  ...
+# Subtest: POST /items/:id/update 与 PATCH 行为一致（小程序无 PATCH 支持）
+ok 21 - POST /items/:id/update 与 PATCH 行为一致（小程序无 PATCH 支持）
+  ---
+  duration_ms: 41.3836
+  type: 'test'
+  ...
+# Subtest: 购物车显示商品信息与汇总，删除后列表减少
+ok 22 - 购物车显示商品信息与汇总，删除后列表减少
+  ---
+  duration_ms: 31.4218
+  type: 'test'
+  ...
+# Subtest: 未登录不能读取或操作购物车
+ok 23 - 未登录不能读取或操作购物车
+  ---
+  duration_ms: 20.081
+  type: 'test'
+  ...
+# Subtest: 缺少商品 ID 或请求体类型错误返回 400
+ok 24 - 缺少商品 ID 或请求体类型错误返回 400
+  ---
+  duration_ms: 17.385
+  type: 'test'
+  ...
+# 已创建账号: admin / 123456（ADMIN）
+# 已创建账号: farmer / 123456（USER）
+# 演示数据初始化完成（测试环境，仅建账号）
+# (node:13628) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 正常下单扣减库存、增加销量并保存地址商品快照
+ok 25 - 正常下单扣减库存、增加销量并保存地址商品快照
+  ---
+  duration_ms: 302.9758
+  type: 'test'
+  ...
+# Subtest: 库存不足时整笔下单回滚且没有创建订单
+ok 26 - 库存不足时整笔下单回滚且没有创建订单
+  ---
+  duration_ms: 40.3012
+  type: 'test'
+  ...
+# Subtest: 重复取消订单返回 409/4002，并回补库存一次
+ok 27 - 重复取消订单返回 409/4002，并回补库存一次
+  ---
+  duration_ms: 64.5809
+  type: 'test'
+  ...
+# Subtest: 非本人查询订单返回 404
+ok 28 - 非本人查询订单返回 404
+  ---
+  duration_ms: 36.327
+  type: 'test'
+  ...
+# Subtest: 订单列表支持分页与状态筛选，收货只允许已发货订单
+ok 29 - 订单列表支持分页与状态筛选，收货只允许已发货订单
+  ---
+  duration_ms: 47.9952
+  type: 'test'
+  ...
+# 已创建账号: admin / 123456（ADMIN）
+# 已创建账号: farmer / 123456（USER）
+# 演示数据初始化完成（测试环境，仅建账号）
+# (node:26176) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 管理员订单列表支持订单号和收货人查询并脱敏
+ok 30 - 管理员订单列表支持订单号和收货人查询并脱敏
+  ---
+  duration_ms: 310.8375
+  type: 'test'
+  ...
+# Subtest: 普通用户不能读取管理端订单列表
+ok 31 - 普通用户不能读取管理端订单列表
+  ---
+  duration_ms: 11.9295
+  type: 'test'
+  ...
+# Subtest: 管理员发货后订单更新为已发货且物流记录同一事务写入
+ok 32 - 管理员发货后订单更新为已发货且物流记录同一事务写入
+  ---
+  duration_ms: 23.2937
+  type: 'test'
+  ...
+# Subtest: 用户确认收货后订单完成且物流同步签收
+ok 33 - 用户确认收货后订单完成且物流同步签收
+  ---
+  duration_ms: 44.5086
+  type: 'test'
+  ...
+# Subtest: 非已支付订单不能发货，返回 409/4002
+ok 34 - 非已支付订单不能发货，返回 409/4002
+  ---
+  duration_ms: 20.1431
+  type: 'test'
+  ...
+# Subtest: 公开轮播只返回启用项且按 sort 升序
+ok 35 - 公开轮播只返回启用项且按 sort 升序
+  ---
+  duration_ms: 16.3138
+  type: 'test'
+  ...
+# 已创建账号: admin / 123456（ADMIN）
+# 已创建账号: farmer / 123456（USER）
+# 演示数据初始化完成（测试环境，仅建账号）
+# (node:30820) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 支付成功后写入模拟流水并将订单状态更新为已支付
+ok 36 - 支付成功后写入模拟流水并将订单状态更新为已支付
+  ---
+  duration_ms: 203.5242
+  type: 'test'
+  ...
+# Subtest: 重复支付幂等返回同一 pay_no 且不重复写流水
+ok 37 - 重复支付幂等返回同一 pay_no 且不重复写流水
+  ---
+  duration_ms: 17.9448
+  type: 'test'
+  ...
+# Subtest: 支付不存在的订单返回 404
+ok 38 - 支付不存在的订单返回 404
+  ---
+  duration_ms: 10.4834
+  type: 'test'
+  ...
+# Subtest: 已取消订单不能支付，返回 409/4002 且不写流水
+ok 39 - 已取消订单不能支付，返回 409/4002 且不写流水
+  ---
+  duration_ms: 36.3422
+  type: 'test'
+  ...
+# Subtest: 支付他人订单返回 404 且不写流水
+ok 40 - 支付他人订单返回 404 且不写流水
+  ---
+  duration_ms: 113.6905
+  type: 'test'
+  ...
+# Subtest: 未登录不能发起模拟支付
+ok 41 - 未登录不能发起模拟支付
+  ---
+  duration_ms: 13.0317
+  type: 'test'
+  ...
+# 已创建账号: admin / 123456（ADMIN）
+# 已创建账号: farmer / 123456（USER）
+# 演示数据初始化完成（测试环境，仅建账号）
+# (node:45648) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 分类接口返回启用分类树且包含子分类
+ok 42 - 分类接口返回启用分类树且包含子分类
+  ---
+  duration_ms: 277.5729
+  type: 'test'
+  ...
+# Subtest: 商品列表分页正确且关键词筛选生效
+ok 43 - 商品列表分页正确且关键词筛选生效
+  ---
+  duration_ms: 22.4949
+  type: 'test'
+  ...
+# Subtest: 下架、待审核和软删除商品不会出现在公开列表
+ok 44 - 下架、待审核和软删除商品不会出现在公开列表
+  ---
+  duration_ms: 10.5435
+  type: 'test'
+  ...
+# Subtest: 商品详情返回产地和图集，未上架商品返回 404
+ok 45 - 商品详情返回产地和图集，未上架商品返回 404
+  ---
+  duration_ms: 18.0751
+  type: 'test'
+  ...
+# Subtest: 商品详情返回供货农户名称与资质状态
+ok 46 - 商品详情返回供货农户名称与资质状态
+  ---
+  duration_ms: 21.3974
+  type: 'test'
+  ...
+# Subtest: 未登录和普通用户不能新增商品
+ok 47 - 未登录和普通用户不能新增商品
+  ---
+  duration_ms: 19.2544
+  type: 'test'
+  ...
+# Subtest: 管理员新增商品返回 201，初始待审核且销量不可提交
+ok 48 - 管理员新增商品返回 201，初始待审核且销量不可提交
+  ---
+  duration_ms: 26.1678
+  type: 'test'
+  ...
+# Subtest: 商品列表分页 size 最大为 50
+ok 49 - 商品列表分页 size 最大为 50
+  ---
+  duration_ms: 9.8215
+  type: 'test'
+  ...
+# Subtest: 管理端商品列表能看到待审核与已下架商品，并按状态筛选
+ok 50 - 管理端商品列表能看到待审核与已下架商品，并按状态筛选
+  ---
+  duration_ms: 44.3211
+  type: 'test'
+  ...
+# Subtest: 管理端商品列表与详情需要管理员权限，草稿商品详情可读
+ok 51 - 管理端商品列表与详情需要管理员权限，草稿商品详情可读
+  ---
+  duration_ms: 35.7938
+  type: 'test'
+  ...
+# Subtest: 审核通过后已上架商品对用户可见，驳回后重新隐藏
+ok 52 - 审核通过后已上架商品对用户可见，驳回后重新隐藏
+  ---
+  duration_ms: 43.4444
+  type: 'test'
+  ...
+# Subtest: 审核接口校验入参、权限与商品存在性
+ok 53 - 审核接口校验入参、权限与商品存在性
+  ---
+  duration_ms: 36.1377
+  type: 'test'
+  ...
+# Subtest: 商品审核入参与农户审核对齐：status 生效，auditStatus 兼容且 status 优先
+ok 54 - 商品审核入参与农户审核对齐：status 生效，auditStatus 兼容且 status 优先
+  ---
+  duration_ms: 25.0153
+  type: 'test'
+  ...
+# Subtest: 编辑商品不会把已通过的审核状态打回待审
+ok 55 - 编辑商品不会把已通过的审核状态打回待审
+  ---
+  duration_ms: 22.1689
+  type: 'test'
+  ...
+# (node:21104) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 超过阈值后返回 429 并带 Retry-After
+ok 56 - 超过阈值后返回 429 并带 Retry-After
+  ---
+  duration_ms: 102.1047
+  type: 'test'
+  ...
+# 已创建账号: admin / 123456（ADMIN）
+# 已创建账号: farmer / 123456（USER）
+# 演示数据初始化完成（测试环境，仅建账号）
+# (node:29212) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 待审列表只返回状态为 0 的农户并脱敏手机号
+ok 57 - 待审列表只返回状态为 0 的农户并脱敏手机号
+  ---
+  duration_ms: 251.7241
+  type: 'test'
+  ...
+# Subtest: 审核通过后状态和审核意见更新
+ok 58 - 审核通过后状态和审核意见更新
+  ---
+  duration_ms: 31.4871
+  type: 'test'
+  ...
+# Subtest: 普通用户不能读取供应商管理列表或审核
+ok 59 - 普通用户不能读取供应商管理列表或审核
+  ---
+  duration_ms: 27.2225
+  type: 'test'
+  ...
+# Subtest: 未登录请求被拒绝，非法审核状态返回 400，不存在农户返回 404
+ok 60 - 未登录请求被拒绝，非法审核状态返回 400，不存在农户返回 404
+  ---
+  duration_ms: 37.5406
+  type: 'test'
+  ...
+# 已创建账号: admin / 123456（ADMIN）
+# 已创建账号: farmer / 123456（USER）
+# 演示数据初始化完成（测试环境，仅建账号）
+# (node:19340) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 农户订单列表只返回本人商品相关订单并脱敏收货人
+ok 61 - 农户订单列表只返回本人商品相关订单并脱敏收货人
+  ---
+  duration_ms: 282.0236
+  type: 'test'
+  ...
+# Subtest: 没有农户主体的账号访问农户工作台返回 403/1005
+ok 62 - 没有农户主体的账号访问农户工作台返回 403/1005
+  ---
+  duration_ms: 12.532
+  type: 'test'
+  ...
+# Subtest: 未登录访问农户工作台返回 401/1004
+ok 63 - 未登录访问农户工作台返回 401/1004
+  ---
+  duration_ms: 14.3376
+  type: 'test'
+  ...
+# Subtest: 农户给自己商品订单发货成功并写入物流记录
+ok 64 - 农户给自己商品订单发货成功并写入物流记录
+  ---
+  duration_ms: 15.0854
+  type: 'test'
+  ...
+# Subtest: 订单含他人商品时农户发货被拒且不写物流记录
+ok 65 - 订单含他人商品时农户发货被拒且不写物流记录
+  ---
+  duration_ms: 12.5297
+  type: 'test'
+  ...
+# Subtest: 运单号与其他订单重复时返回 409 并给出可读提示
+ok 66 - 运单号与其他订单重复时返回 409 并给出可读提示
+  ---
+  duration_ms: 15.4822
+  type: 'test'
+  ...
+# Subtest: 农户发货同样受状态约束，非已付款订单返回 409/4002
+ok 67 - 农户发货同样受状态约束，非已付款订单返回 409/4002
+  ---
+  duration_ms: 11.9213
+  type: 'test'
+  ...
+# 已创建账号: admin / 123456（ADMIN）
+# 已创建账号: farmer / 123456（USER）
+# 演示数据初始化完成（测试环境，仅建账号）
+# (node:43200) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 非管理员上传图片返回 403
+ok 68 - 非管理员上传图片返回 403
+  ---
+  duration_ms: 256.806
+  type: 'test'
+  ...
+# Subtest: 未登录上传图片返回 401
+ok 69 - 未登录上传图片返回 401
+  ---
+  duration_ms: 11.6145
+  type: 'test'
+  ...
+# Subtest: 管理员上传 .exe 文件返回 400
+ok 70 - 管理员上传 .exe 文件返回 400
+  ---
+  duration_ms: 14.2331
+  type: 'test'
+  ...
+# Subtest: 扩展名与 MIME 不匹配、文件超过 2MB 均返回 400
+ok 71 - 扩展名与 MIME 不匹配、文件超过 2MB 均返回 400
+  ---
+  duration_ms: 23.698
+  type: 'test'
+  ...
+# Subtest: 合法 PNG 图片以随机文件名保存并返回可访问 URL
+ok 72 - 合法 PNG 图片以随机文件名保存并返回可访问 URL
+  ---
+  duration_ms: 29.5722
+  type: 'test'
+  ...
+# 已创建账号: admin / 123456（ADMIN）
+# 已创建账号: farmer / 123456（USER）
+# 演示数据初始化完成（测试环境，仅建账号）
+# (node:25964) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 注册成功返回 201，手机号脱敏且不自动登录
+ok 73 - 注册成功返回 201，手机号脱敏且不自动登录
+  ---
+  duration_ms: 164.8705
+  type: 'test'
+  ...
+# Subtest: 重复用户名返回 409 与业务码 1001
+ok 74 - 重复用户名返回 409 与业务码 1001
+  ---
+  duration_ms: 12.9186
+  type: 'test'
+  ...
+# Subtest: 弱密码返回 400
+ok 75 - 弱密码返回 400
+  ---
+  duration_ms: 9.7497
+  type: 'test'
+  ...
+# Subtest: 重复手机号返回 409 与业务码 1001
+ok 76 - 重复手机号返回 409 与业务码 1001
+  ---
+  duration_ms: 9.6985
+  type: 'test'
+  ...
+# Subtest: 未登录不能修改本人资料
+ok 77 - 未登录不能修改本人资料
+  ---
+  duration_ms: 11.205
+  type: 'test'
+  ...
+# Subtest: 修改昵称后读取本人资料可见新昵称
+ok 78 - 修改昵称后读取本人资料可见新昵称
+  ---
+  duration_ms: 93.0553
+  type: 'test'
+  ...
+1..78
+# tests 78
+# suites 0
+# pass 78
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2268.607

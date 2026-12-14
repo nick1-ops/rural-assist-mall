@@ -1,0 +1,87 @@
+# 安全与兼容性检查  2026-12-14T04:31:42.167Z
+# 目标：http://localhost:3000/api
+
+准备：admin 登录 code=200，farmer 登录 code=200
+
+## 一、SQL 注入
+[PASS] SQLI-01 商品搜索关键词注入
+       证据：GET /products?keyword=' OR 1=1 -- → HTTP 200，total=0，未返回全量数据
+[PASS] SQLI-02 分类筛选注入
+       证据：GET /products?categoryId=1 OR 1=1 → HTTP 400，code=400，message=分类参数有误
+[PASS] SQLI-03 登录框注入绕过
+       证据：POST /auth/login 用户名 admin' OR '1'='1 → HTTP 401，code=1002，message=用户名或密码错误，未签发令牌
+[PASS] SQLI-04 路径参数注入
+       证据：GET /products/1' → HTTP 404，code=404，message=商品不存在
+[PASS] SQLI-05 时间盲注（SLEEP 3 秒）
+       证据：请求耗时 4 ms（阈值 1500 ms），未出现延时
+
+## 二、XSS
+[PASS] XSS-01 登录框提交 script 标签
+       证据：POST /auth/login 用户名 <script>alert(1)</script> → code=1002，message=用户名或密码错误
+[PASS] XSS-02 昵称字段存储型注入
+       证据：PUT /users/me nickname=<script>alert(1)</script> → code=200；GET /users/me 原样返回 "<script>alert(1)</script>"，Content-Type=application/json; charset=utf-8
+[PASS] XSS-03 搜索参数回显类型
+       证据：GET /products?keyword=<script>… → HTTP 200，Content-Type=application/json; charset=utf-8，返回 JSON 而非可执行 HTML
+[PASS] XSS-04 前端危险渲染指令扫描
+       证据：扫描 app 与 admin/src 全部 vue/js 文件，v-html 命中 0 处，模板插值默认转义
+
+## 三、越权访问
+[PASS] AUTHZ-01 普通用户访问商品管理接口
+       证据：farmer → GET /admin/products → HTTP 403，code=1005，message=没有该操作的权限
+[PASS] AUTHZ-02 普通用户访问管理端订单
+       证据：farmer → GET /admin/orders → HTTP 403，code=1005，message=没有该操作的权限
+[PASS] AUTHZ-03 普通用户调用商品审核
+       证据：farmer → PATCH /admin/products/1/audit → HTTP 403，code=1005，message=没有该操作的权限
+[PASS] AUTHZ-04 普通用户访问农户审核
+       证据：farmer → GET /admin/suppliers → HTTP 403，code=1005，message=没有该操作的权限
+[PASS] AUTHZ-05 普通用户访问管理员探活
+       证据：farmer → GET /admin/health → HTTP 403，code=1005，message=没有该操作的权限
+[PASS] AUTHZ-06 农户访问自己的发货接口（反向验证）
+       证据：farmer → GET /supplier/orders → HTTP 200，code=200，数据条数=22
+[PASS] AUTHZ-07 无令牌访问需登录接口
+       证据：无 Authorization → GET /users/me → HTTP 401，code=1004，message=请先登录
+[PASS] AUTHZ-08 篡改 JWT 签名
+       证据：篡改末两位后 GET /users/me → HTTP 401，code=1004，message=登录状态已失效，请重新登录
+[PASS] AUTHZ-09 管理员访问管理员接口（反向验证）
+       证据：admin → GET /admin/health → HTTP 200，operator=平台管理员，role=ADMIN
+
+## 四、敏感信息
+[PASS] INFO-01 登录响应字段
+       证据：POST /auth/login 返回 data.user 键：id、username、nickname、avatar、role、phone、email；无 password/hash 字段
+[PASS] INFO-02 个人中心响应字段
+       证据：GET /users/me 返回键：id、username、nickname、avatar、role、phone、email
+[PASS] INFO-03 错误响应不泄露内部信息
+       证据：GET /api/no-such-endpoint → HTTP 404，body={"code":404,"message":"接口不存在","data":null}
+[PASS] INFO-04 健康检查暴露面
+       证据：GET /health → {"code":200,"message":"success","data":{"service":"final-server","env":"development","time":"2026-12-14T04:31:42.604Z"}}
+[PASS] INFO-05 响应头指纹
+       证据：X-Powered-By=未返回，CORS=未返回
+
+## 五、AI 素材标识
+[FAIL] AI-01 素材 AI 标识覆盖
+       证据：源码中“AI 生成”字样命中 1 处：app\pages\goods\detail.vue×1；仅商品详情页一条文字说明，商品卡、轮播、图集、空状态、管理端图片均无可见角标
+
+## 六、开源引用声明
+[FAIL] OSS-01 第三方组件与素材声明
+       证据：仓库根目录与 docs 下检索 LICENSE / NOTICE / THIRD-PARTY / 开源引用声明：命中 0 个；README 仅列技术栈，未附许可证与素材来源
+
+## 七、接口限流
+[PASS] RATE-01 登录接口专项限流
+       证据：第 7 次：code=5004，message=登录尝试过于频繁，请稍后再试，Retry-After=60；第 7 次触发限流
+[PASS] RATE-02 全局接口限流
+       证据：第 100 次 /health：HTTP 429，code=5004，message=请求过于频繁，请稍后再试，Retry-After=16
+
+## 八、移动端与 PC 端兼容性
+[PASS] COMPAT-01 H5 移动端（iOS UA）
+       证据：GET :8080/ UA=iPhone → HTTP 200，HTML 804 字节，含 app 挂载点=true
+[PASS] COMPAT-02 H5 移动端（Android UA）
+       证据：GET :8080/ UA=Pixel 8 → HTTP 200，HTML 804 字节，含 app 挂载点=true
+[PASS] COMPAT-03 PC 管理端（Vite dev）
+       证据：GET :5173/ → HTTP 200，HTML 354 字节
+[PASS] COMPAT-04 WebP 素材跨端加载
+       证据：GET /assets/products/rice.webp → HTTP 200，Content-Type=image/webp，Cache-Control=public, max-age=604800，75096 字节
+[PASS] COMPAT-05 H5 跨域调用后端
+       证据：Origin: http://localhost:8080 → Access-Control-Allow-Origin=http://localhost:8080
+
+统计：共 32 项，通过 30 项，未通过 2 项
+未通过：AI-01 素材 AI 标识覆盖；OSS-01 第三方组件与素材声明
